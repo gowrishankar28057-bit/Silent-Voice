@@ -18,6 +18,9 @@
 
 ---
 
+
+> **Development status — Folder structure only.** The full-scale project directory layout has been arranged. Source code, model training and system integration are under development. No runnable application or trained models are published in this scaffold.
+
 ## About SilentVoice
 
 SilentVoice is a research-driven healthcare project designed to support patients who cannot reliably communicate pain and discomfort.
@@ -144,6 +147,22 @@ The intended outcome is a caregiver-facing indication of possible distress, supp
 - [Central Pain Pathways: The Spinothalamic Tract](https://www.ncbi.nlm.nih.gov/books/NBK10967/). *Neuroscience, NCBI Bookshelf.* Background on ascending nociceptive pathways.
 
 These sources support the neuroscience rationale, not clinical validation of the proposed system.
+
+## Motion Intelligence — Body Movement Analysis
+
+SilentVoice proposes a camera-based motion analysis pathway to investigate changes in posture, guarding, restlessness and movement patterns associated with possible discomfort.
+
+**Proposed workflow:** Camera frames → body landmark and pose tracking → temporal movement features → research-stage motion model → multimodal distress assessment.
+
+Movement patterns can also reflect routine activity, neurological conditions or environmental factors. The proposed model will report uncertainty and will require independent evaluation.
+
+## Sound Intelligence — Acoustic Distress Analysis
+
+SilentVoice proposes a microphone-based acoustic analysis pathway to investigate non-verbal vocalisations such as groaning, moaning or crying that may accompany discomfort.
+
+**Proposed workflow:** Audio observations → signal quality and noise assessment → acoustic features (such as log-mel spectrograms) → research-stage audio model → multimodal distress assessment.
+
+Background sounds, speech and other sources of noise must be distinguished from patient vocalisations. Audio observations alone do not establish pain, and unavailable input must not be interpreted as absence of distress.
 
 ## Our Solution
 
