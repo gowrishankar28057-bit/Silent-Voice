@@ -153,9 +153,9 @@ These sources support the neuroscience rationale, not clinical validation of the
 SilentVoice proposes a camera-based motion analysis pathway to investigate changes in posture, guarding, restlessness and movement patterns associated with possible discomfort.
 
 <p align="center">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/MediaPipe_pose_landmarker_yoga_example.png" alt="Real photograph of a seated person with MediaPipe body landmark markers and skeletal connections overlaid." width="820">
+  <img src="https://mdpi-res.com/applsci/applsci-12-03087/article_deploy/html/images/applsci-12-03087-g006-550.jpg" alt="Four clinical photographs of bedridden hospital patients with estimated upper-body skeletal landmarks overlaid, illustrating posture recognition while covered by blankets." width="820">
 </p>
-<p align="center"><em>Figure 3. Human pose landmark detection — Google for Developers, <a href="https://commons.wikimedia.org/wiki/File:MediaPipe_pose_landmarker_yoga_example.png">reference image</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, unchanged. Demonstration of pose tracking, not a SilentVoice patient recording or pain prediction.</em></p>
+<p align="center"><em>Figure 3. Hospital-bed posture monitoring with skeletal landmark tracking. Reproduced unchanged from Chiang et al. (2022), <a href="https://doi.org/10.3390/app12063087">Applied Sciences 12(6), 3087, Figure 6</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. External clinical posture-recognition examples, not SilentVoice model outputs or pain-detection validation.</em></p>
 
 **Proposed workflow:** Camera frames → body landmark and pose tracking → temporal movement features → research-stage motion model → multimodal distress assessment.
 
