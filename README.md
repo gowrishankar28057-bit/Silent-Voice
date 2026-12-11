@@ -12,7 +12,7 @@
 
 **Team Mute Code** · Track 03 — Health for Those Who Can't Speak Up
 
-[About](#about-silentvoice) · [Solution](#our-solution) · [Architecture](#system-architecture) · [Impact](#intended-impact)
+[About](#about-silentvoice) · [Neuroscience](#neuroscience-foundation--spinal-cord--distress-prediction) · [Solution](#our-solution) · [Architecture](#system-architecture) · [Impact](#intended-impact)
 
 </div>
 
@@ -29,6 +29,64 @@ Combining multimodal intelligence, biomedical engineering and human-centred desi
 Patients with communication limitations may depend on caregivers to recognise pain through facial expressions, vocalisations, body movements and other behavioural changes. These indicators can be subtle, inconsistent or difficult to interpret.
 
 Conventional bedside assessments remain essential, but intermittent observation may leave episodes of distress unnoticed between assessments. SilentVoice aims to complement existing clinical practices by supporting earlier recognition and timely caregiver attention.
+
+## Neuroscience Foundation — Spinal Cord & Distress Prediction
+
+The spinal cord is a major relay and processing structure between the peripheral nervous system and the brain. Nociceptive signals from the body enter through sensory roots, undergo processing in the dorsal horn and can travel through ascending pathways to higher brain centres. These pathways are also influenced by descending modulation.
+
+<p align="center">
+  <img src="docs/spinal-cord-neuroscience.svg" alt="Schematic spinal cord structure showing cervical, thoracic, lumbar, sacral and coccygeal segments, alongside the nociceptive pathway from peripheral receptors to the brain." width="100%">
+</p>
+
+| Anatomical region | Relevance |
+| :--- | :--- |
+| Cervical segments (C1–C8) | Sensory pathways associated with the neck and upper limbs. |
+| Thoracic segments (T1–T12) | Sensory pathways associated primarily with the trunk. |
+| Lumbar, sacral and coccygeal segments | Additional spinal regions; outside the initial upper-body research scope. |
+| Dorsal horn and ascending pathways | Processing and transmission of nociceptive information. |
+
+### Scientific principle
+
+Electrospinography (ESG) is a non-invasive electrophysiological research technique for studying spinal cord responses. Published studies have demonstrated surface recordings of evoked sensory and nociceptive responses under controlled experimental conditions.
+
+SilentVoice investigates whether spinal biosignal observations could complement facial, vocal and movement indicators when assessing possible distress. The initial research focus is upper-body sensory pathways.
+
+Spinal activity does not directly reveal a person's subjective pain intensity, and overlapping neural pathways and physiological artefacts limit anatomical interpretation. Exact pain localisation from spontaneous surface recordings is an open research question, not an established capability of SilentVoice.
+
+### Proposed spinal prediction workflow
+
+```mermaid
+flowchart TD
+    A["Experimental spinal biosignal observations"] --> B["Signal quality assessment"]
+    B --> C{"Usable evidence?"}
+    C -->|Yes| D["Research-stage signal interpretation"]
+    C -->|No| E["Mark spinal input unavailable"]
+    F["Facial, vocal and movement observations"] --> G["Multimodal distress assessment"]
+    D --> G
+    E --> G
+    H["Relevant patient context"] --> G
+    G --> I{"Potential distress warrants review?"}
+    I -->|Yes| J["Explainable caregiver alert"]
+    I -->|No| K["Continue observation"]
+    J --> L["Human assessment"]
+
+    classDef neutral fill:#ffffff,stroke:#151515,color:#151515
+    classDef accent fill:#fff0e9,stroke:#FF4B23,color:#151515
+    classDef dark fill:#151515,stroke:#151515,color:#ffffff
+    class A,B,D,E,F,H,K neutral
+    class C,G,I accent
+    class J,L dark
+```
+
+The intended outcome is a caregiver-facing indication of possible distress, supported by available observations and accompanied by uncertainty. Anatomical inference remains experimental. An unavailable or inconclusive signal must never be treated as evidence that a patient is pain-free.
+
+### Selected scientific references
+
+- Nierula et al. (2024). [A multichannel electrophysiological approach to noninvasively and precisely record human spinal cord activity](https://doi.org/10.1371/journal.pbio.3002828). *PLOS Biology.* Demonstrates non-invasive spinal recordings, including controlled nociceptive responses.
+- Gabrieli et al. (2025). [Electrical Spinal Imaging: A noninvasive, high-resolution approach that enables electrophysiological mapping of the human spinal cord](https://doi.org/10.1371/journal.pbio.3003116). *PLOS Biology.* Investigates spatial mapping of evoked spinal electrical activity.
+- [Central Pain Pathways: The Spinothalamic Tract](https://www.ncbi.nlm.nih.gov/books/NBK10967/). *Neuroscience, NCBI Bookshelf.* Background on ascending nociceptive pathways.
+
+These sources support the neuroscience rationale, not clinical validation of the proposed system.
 
 ## Our Solution
 
@@ -62,7 +120,7 @@ flowchart TB
         A["Facial cues"]
         B["Vocal cues"]
         C["Movement patterns"]
-        D["Additional sensing inputs"]
+        D["Experimental spinal biosignals"]
     end
 
     subgraph PROCESS["02 · Processing Layer"]
@@ -114,7 +172,7 @@ flowchart TB
 | :--- | :--- |
 | Observation | Captures complementary indicators of possible discomfort. |
 | Processing | Prepares observations for analysis and assesses input quality. |
-| Intelligence | Combines available evidence to identify potential distress. |
+| Intelligence | Combines available evidence to identify potential distress and communicate uncertainty. |
 | Decision | Considers relevant patient context, uncertainty and alert explanations. |
 | Interface | Presents accessible information and notifications for caregiver review. |
 
