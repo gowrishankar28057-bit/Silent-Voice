@@ -2,154 +2,165 @@
 
 # SilentVoice
 
-**Where Silence Meets Science**
+### Where Silence Meets Science
 
-*Pain exists even when words don't.*
+*“Pain exists even when words don’t.”*
 
-![Status: Early development](https://img.shields.io/badge/status-early%20development-FF4B23)
-[![License: MIT](https://img.shields.io/badge/license-MIT-151515.svg)](LICENSE)
-![Domain: HealthTech](https://img.shields.io/badge/domain-HealthTech-FF4B23)
+![HealthTech](https://img.shields.io/badge/Domain-HealthTech-FF4B23?style=flat-square)
+![Multimodal AI](https://img.shields.io/badge/Technology-Multimodal%20AI-151515?style=flat-square)
+[![MIT License](https://img.shields.io/badge/License-MIT-FF4B23?style=flat-square)](LICENSE)
 
-A research-driven, assistive healthcare initiative for people who cannot reliably communicate pain and discomfort.
+**Team Mute Code** · Track 03 — Health for Those Who Can't Speak Up
 
-**Team Mute Code** · HealthTech Buildathon · Track 03
-
-[Overview](#overview) · [Roadmap](#development-roadmap) · [Contributing](#contributing) · [License](#license)
+[About](#about-silentvoice) · [Solution](#our-solution) · [Architecture](#system-architecture) · [Impact](#intended-impact)
 
 </div>
 
 ---
 
-## Overview
+## About SilentVoice
 
-Pain is a personal experience, but not everyone can express it verbally. Patients with communication limitations may depend on caregivers to recognise subtle signs of discomfort between routine assessments.
+SilentVoice is a research-driven healthcare project designed to support patients who cannot reliably communicate pain and discomfort.
 
-SilentVoice explores how accessible sensing, responsible artificial intelligence and human-centred design can support earlier recognition of possible distress and help caregivers decide when further assessment is needed.
+Combining multimodal intelligence, biomedical engineering and human-centred design, SilentVoice aims to translate observable signs of distress into meaningful, explainable information for caregivers. Its objective is to bridge the communication gap between patients and healthcare professionals through continuous, non-invasive assistive monitoring.
 
-Our goal is to assist clinical judgement, not replace it.
+## The Problem
 
-## Who we aim to support
+Patients with communication limitations may depend on caregivers to recognise pain through facial expressions, vocalisations, body movements and other behavioural changes. These indicators can be subtle, inconsistent or difficult to interpret.
 
-- Patients with communication impairments following stroke or neurological conditions.
-- Patients in intensive care or recovering from procedures who cannot reliably self-report.
-- People living with dementia or other cognitive impairments.
-- Non-speaking individuals who may need additional communication support.
-- Caregivers and healthcare professionals responsible for patient observation.
+Conventional bedside assessments remain essential, but intermittent observation may leave episodes of distress unnoticed between assessments. SilentVoice aims to complement existing clinical practices by supporting earlier recognition and timely caregiver attention.
 
-Suitability for each population and care setting will require separate evaluation.
+## Our Solution
 
-## Project objectives
+SilentVoice proposes an intelligent bedside monitoring system that combines complementary patient observations with contextual information to identify possible distress.
 
-The following are **planned capabilities**, not released or clinically validated features.
+When potential distress is detected, the system is designed to notify caregivers with an explanation of the observed indicators, rather than presenting an unexplained prediction.
 
-| Objective | Description |
-| :--- | :--- |
-| Assistive distress recognition | Investigate observable behavioural indicators of possible discomfort. |
-| Continuous observation | Explore monitoring between routine caregiver assessments. |
-| Explainable notifications | Communicate the observed reasons for a potential distress alert. |
-| Context-aware assistance | Consider individual differences and relevant care context. |
-| Accessible interface | Design a clear, caregiver-oriented monitoring experience. |
-| Privacy-conscious processing | Prioritise data minimisation and controlled local processing where feasible. |
-
-## Conceptual workflow
+### How It Works
 
 ```mermaid
 flowchart LR
-    A["Observable patient cues"] --> B["Assistive analysis"]
-    B --> C["Possible distress indicators"]
-    C --> D["Explainable notification"]
+    A["Patient observations"] --> B["Multimodal analysis"]
+    B --> C["Possible distress detected"]
+    C --> D["Explainable alert"]
     D --> E["Caregiver assessment"]
+
+    classDef neutral fill:#ffffff,stroke:#151515,color:#151515
+    classDef accent fill:#fff0e9,stroke:#FF4B23,color:#151515
+    class A,B,E neutral
+    class C,D accent
 ```
 
-This diagram describes the intended user-facing workflow only. It is not a disclosure of the internal research architecture or an implemented clinical pipeline.
+## System Architecture
 
-## Development status
+The proposed system is organised into modular layers for observation, processing, intelligence and caregiver communication.
 
-SilentVoice is currently an **early-stage research and prototype initiative**. This repository is the public documentation starting point for the project.
+```mermaid
+flowchart TB
+    subgraph INPUT["01 · Observation Layer"]
+        direction LR
+        A["Facial cues"]
+        B["Vocal cues"]
+        C["Movement patterns"]
+        D["Additional sensing inputs"]
+    end
 
-| Component | Status |
+    subgraph PROCESS["02 · Processing Layer"]
+        P["Data preparation and signal quality assessment"]
+    end
+
+    subgraph INTEL["03 · Intelligence Layer"]
+        direction LR
+        F["Feature analysis and fusion"]
+        G["Distress assessment and uncertainty"]
+        F --> G
+    end
+
+    subgraph DECISION["04 · Decision Layer"]
+        direction LR
+        H["Context-aware alert logic"]
+        I["Explanation generation"]
+        H --> I
+    end
+
+    subgraph OUTPUT["05 · Caregiver Interface"]
+        direction LR
+        J["Bedside dashboard"]
+        K["Visual and voice notifications"]
+    end
+
+    A --> P
+    B --> P
+    C --> P
+    D --> P
+    P --> F
+    G --> H
+    X["Relevant patient context"] --> H
+    I --> J
+    I --> K
+    J --> L["Caregiver review"]
+    K --> L
+    H --> M["Local event records"]
+
+    classDef neutral fill:#ffffff,stroke:#151515,color:#151515
+    classDef accent fill:#fff0e9,stroke:#FF4B23,color:#151515
+    classDef dark fill:#151515,stroke:#151515,color:#ffffff
+    class A,B,C,D,P,X,M neutral
+    class F,G,H,I accent
+    class J,K,L dark
+```
+
+| Layer | Function |
 | :--- | :--- |
-| Problem definition and concept | Established |
-| Public documentation | In progress |
-| Interface and software prototype | Planned / under development |
-| Experimental research and evaluation | Planned |
-| Clinical validation | Not completed |
-| Production release | Not available |
+| Observation | Captures complementary indicators of possible discomfort. |
+| Processing | Prepares observations for analysis and assesses input quality. |
+| Intelligence | Combines available evidence to identify potential distress. |
+| Decision | Considers relevant patient context, uncertainty and alert explanations. |
+| Interface | Presents accessible information and notifications for caregiver review. |
 
-There is currently no released application, trained model, installable package or verified clinical performance benchmark in this repository.
+*Conceptual public architecture. Detailed implementation and experimental sensing methods are outside the scope of this diagram.*
 
-## Getting started
+## Key Capabilities
 
-To explore the current public repository:
+- **Multimodal intelligence** — Combines complementary patient observations rather than relying on a single indicator.
+- **Continuous monitoring** — Aims to identify signs of distress between routine clinical assessments.
+- **Context-aware assessment** — Considers individual behavioural differences and relevant care context.
+- **Explainable alerts** — Communicates the observed reasons behind a distress notification.
+- **Non-invasive approach** — Prioritises patient comfort and compatibility with bedside care.
+- **Privacy-conscious design** — Prioritises local processing and minimises unnecessary exposure of patient information.
 
-```bash
-git clone https://github.com/gowrishankar28057-bit/Silent-Voice.git
-cd Silent-Voice
-```
+## Intended Applications
 
-At this stage, the repository contains project documentation and licensing files. Installation, environment configuration, demo instructions and reproducible tests will be documented when the relevant software is published.
+| Care setting | Intended purpose |
+| :--- | :--- |
+| Intensive and postoperative care | Support observation when patients cannot reliably self-report discomfort. |
+| Neurological rehabilitation | Assist caregivers supporting patients with communication impairments. |
+| Dementia and elderly care | Help recognise changes in non-verbal pain-related behaviour. |
+| Supported care environments | Assist individuals with limited verbal communication. |
 
-## Development roadmap
+## Research Foundation
 
-- [x] Define the problem and intended users.
-- [x] Establish the public project repository.
-- [ ] Publish approved software documentation and demonstration components.
-- [ ] Build and evaluate a non-clinical prototype using appropriate test data.
-- [ ] Assess reliability, accessibility, privacy and alert behaviour.
-- [ ] Pursue ethically approved studies and independent clinical validation before clinical use.
+SilentVoice draws on established work in non-verbal pain assessment, biomedical signal analysis, multimodal machine learning and human-centred healthcare interfaces.
 
-Milestones represent development intentions, not confirmed delivery dates.
+The engineering approach prioritises interpretable results, reliable observations, appropriate uncertainty reporting and human oversight.
 
-## Evaluation principles
+## Intended Impact
 
-Future evaluations will consider detection performance, missed events, false alerts, response latency, explanation fidelity and usability. Results will be reported with the relevant test conditions, limitations and uncertainty.
+SilentVoice aims to support earlier recognition of distress, more informed caregiver assessments and improved accessibility of patient monitoring. It seeks to reduce avoidable delays in care while preserving clinical judgement and patient dignity.
 
-No accuracy, cost-saving, diagnostic or clinical efficacy claims are made by this public README.
+> **Project status:** Research and prototype development. The architecture and capabilities above describe the proposed system, not validated clinical performance. SilentVoice is not a clinically validated medical device and does not replace professional assessment.
 
-## Privacy, ethics and safety
+## Team
 
-- Do not upload patient records, identifiable images, recordings, clinical data or credentials to this public repository.
-- Use synthetic or appropriately authorised, de-identified data for development and testing.
-- Obtain the necessary consent, institutional approval and safety review before any human-subject research.
-- Treat all prototype outputs as assistive information requiring human review.
+**Mute Code** — SilentVoice  
+Unscripted HealthTech Buildathon · Track 03
 
-> **Research-use notice:** SilentVoice is not a clinically validated medical device. It is not intended to diagnose pain, prescribe treatment, replace professional assessment or be relied on for emergencies. Do not use unreleased or experimental components for patient care.
-
-## Contributing
-
-We welcome constructive feedback on public documentation, accessibility, usability, software quality and responsible AI practices.
-
-1. Review the current repository and existing discussions.
-2. Open an issue describing the proposed improvement and its rationale.
-3. Fork the repository and create a focused branch for an agreed change.
-4. Submit a pull request with a clear description and relevant validation steps.
-
-Keep contributions within the published project scope. Do not submit confidential material, patient data, proprietary designs, unpublished research or third-party content without permission.
-
-For potential security or privacy vulnerabilities, avoid posting sensitive technical details in public issues. Request a private reporting channel from the maintainers.
-
-## Research and intellectual property
-
-SilentVoice draws on established research in non-verbal pain assessment, assistive technology, biomedical engineering and responsible AI.
-
-The public repository intentionally documents the project at a high level. Unpublished research methods, experimental hardware designs, implementation details and internal evaluation materials are not included. Research citations and technical materials may be published separately following appropriate review.
-
-## License
-
-The materials published in this repository are provided under the existing [MIT License](LICENSE). Third-party materials remain subject to their respective terms.
-
-Unpublished project materials are not distributed through this repository.
-
-## Project team
-
-**Mute Code** — an interdisciplinary student team developing SilentVoice for the Unscripted HealthTech Buildathon, Track 03: *Health for Those Who Can't Speak Up*.
-
-For public project enquiries and feedback, use the [GitHub Issues page](https://github.com/gowrishankar28057-bit/Silent-Voice/issues).
+Public repository materials are available under the existing [MIT License](LICENSE).
 
 ---
 
 <div align="center">
 
-**SilentVoice — Because silence should never delay care.**
+**Because silence should never delay care.**
 
 </div>
