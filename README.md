@@ -152,6 +152,11 @@ These sources support the neuroscience rationale, not clinical validation of the
 
 SilentVoice proposes a camera-based motion analysis pathway to investigate changes in posture, guarding, restlessness and movement patterns associated with possible discomfort.
 
+<p align="center">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/MediaPipe_pose_landmarker_yoga_example.png" alt="Real photograph of a seated person with MediaPipe body landmark markers and skeletal connections overlaid." width="820">
+</p>
+<p align="center"><em>Figure 3. Human pose landmark detection — Google for Developers, <a href="https://commons.wikimedia.org/wiki/File:MediaPipe_pose_landmarker_yoga_example.png">reference image</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, unchanged. Demonstration of pose tracking, not a SilentVoice patient recording or pain prediction.</em></p>
+
 **Proposed workflow:** Camera frames → body landmark and pose tracking → temporal movement features → research-stage motion model → multimodal distress assessment.
 
 Movement patterns can also reflect routine activity, neurological conditions or environmental factors. The proposed model will report uncertainty and will require independent evaluation.
@@ -159,6 +164,11 @@ Movement patterns can also reflect routine activity, neurological conditions or 
 ## Sound Intelligence — Acoustic Distress Analysis
 
 SilentVoice proposes a microphone-based acoustic analysis pathway to investigate non-verbal vocalisations such as groaning, moaning or crying that may accompany discomfort.
+
+<p align="center">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/1/1e/Human_voice_spectrogram.jpg" alt="Frequency spectrogram of a recorded female speaking voice, showing time-varying harmonic patterns over a frequency range of zero to five thousand hertz." width="720">
+</p>
+<p align="center"><em>Figure 4. Human voice spectrogram (0–5,000 Hz) — Mysid and Dvortygirl, <a href="https://commons.wikimedia.org/wiki/File:Human_voice_spectrogram.jpg">reference image</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, unchanged. An ordinary speech recording, not a pain-labelled sound or a SilentVoice model output.</em></p>
 
 **Proposed workflow:** Audio observations → signal quality and noise assessment → acoustic features (such as log-mel spectrograms) → research-stage audio model → multimodal distress assessment.
 
