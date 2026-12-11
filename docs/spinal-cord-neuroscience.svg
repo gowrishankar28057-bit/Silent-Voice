@@ -13,7 +13,7 @@
 <text x="46" y="105" class="head">01 / Spinal cord structure</text>
 <text x="505" y="105" class="head">02 / Nociceptive pathway</text>
 <!-- Brainstem and schematic cord, not vertebrae -->
-<path d="M111 143 C94 132 95 114 112 111 C122 99 141 103 148 112 C166 105 183 117 181 132 C180 146 160 152 151 155 L151 166 L128 166 L128 154Z" fill="#E3E0D9" stroke="#777A80" stroke-width="1.5"/>
+<path d="M111 143 C94 132 95 114 112 111 C122 99 141 103 148 112 C166 105 183 117 181 132 C180 146 160 152 151 155 L151 166 L128 166 L128 154Z" fill="#E3E0D9" stroke="#777A80" stroke-width="1.5" transform="translate(0 12)"/>
 <path d="M128 150 C125 165 114 184 117 204 C120 220 124 241 124 259 L124 331 C124 347 114 363 117 380 C119 396 131 409 139 424 C148 409 158 395 160 380 C163 363 152 347 153 331 L153 259 C153 241 158 220 160 204 C163 184 151 164 151 150Z" fill="#E4E2DE" stroke="#686B70" stroke-width="1.5"/>
 <path d="M128 156 C126 171 115 185 117 204 C119 214 121 220 122 228 L155 228 C158 219 160 211 160 202 C162 184 151 167 151 156Z" fill="#FFB59E"/>
 <path d="M122 229 L124 259 L124 331 L153 331 L153 259 L155 229Z" fill="#FBD9CA"/>
@@ -28,7 +28,7 @@
 <path d="M169 394H226" class="line"/><text x="235" y="398" class="label">Sacral (S1–S5)</text>
 <path d="M147 422H226" class="line"/><text x="235" y="426" class="label">Coccygeal (Co1)</text>
 <path d="M165 463H226" class="line"/><text x="235" y="467" class="small">Cauda equina (nerve roots)</text>
-<rect x="46" y="124" width="14" height="14" rx="2" fill="#FFB59E"/><text x="67" y="136" class="small">Upper-body research focus</text>
+<rect x="235" y="126" width="14" height="14" rx="2" fill="#FFB59E"/><text x="256" y="138" class="small">Upper-body research focus</text>
 <!-- Simplified nociceptive pathway -->
 <rect x="525" y="127" width="408" height="53" rx="4" fill="#FAFAF9" stroke="#D5D1CA"/><text x="729" y="149" text-anchor="middle" class="label">Peripheral nociceptors</text><text x="729" y="167" text-anchor="middle" class="small">Detect potentially damaging stimuli</text><path d="M729 180V195" class="flow"/><rect x="525" y="197" width="408" height="53" rx="4" fill="#FAFAF9" stroke="#D5D1CA"/><text x="729" y="219" text-anchor="middle" class="label">Sensory nerve / dorsal root</text><text x="729" y="237" text-anchor="middle" class="small">Cell bodies in dorsal root ganglia</text><path d="M729 250V265" class="flow"/><rect x="525" y="267" width="408" height="53" rx="4" fill="#FFF0E8" stroke="#E94B25"/><text x="729" y="289" text-anchor="middle" class="label">Spinal dorsal horn</text><text x="729" y="307" text-anchor="middle" class="small">Integrates and modulates input</text><path d="M729 320V335" class="flow"/><rect x="525" y="337" width="408" height="53" rx="4" fill="#FAFAF9" stroke="#D5D1CA"/><text x="729" y="359" text-anchor="middle" class="label">Ascending spinal pathways</text><text x="729" y="377" text-anchor="middle" class="small">Including the spinothalamic tract</text><path d="M729 390V405" class="flow"/><rect x="525" y="407" width="408" height="53" rx="4" fill="#FAFAF9" stroke="#D5D1CA"/><text x="729" y="429" text-anchor="middle" class="label">Brain networks</text><text x="729" y="447" text-anchor="middle" class="small">Contribute to the experience of pain</text>
 <text x="505" y="482" class="small">Descending modulation and multiple pathways also contribute.</text>
