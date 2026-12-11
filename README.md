@@ -12,7 +12,7 @@
 
 **Team Mute Code** · Track 03 — Health for Those Who Can't Speak Up
 
-[About](#about-silentvoice) · [Neuroscience](#neuroscience-foundation--spinal-cord--distress-prediction) · [Solution](#our-solution) · [Architecture](#system-architecture) · [Impact](#intended-impact)
+[About](#about-silentvoice) · [Facial Intelligence](#facial-intelligence--deep-learning--face-mesh) · [Neuroscience](#neuroscience-foundation--spinal-cord--distress-prediction) · [Solution](#our-solution) · [Architecture](#system-architecture) · [Impact](#intended-impact)
 
 </div>
 
@@ -30,6 +30,56 @@ Patients with communication limitations may depend on caregivers to recognise pa
 
 Conventional bedside assessments remain essential, but intermittent observation may leave episodes of distress unnoticed between assessments. SilentVoice aims to complement existing clinical practices by supporting earlier recognition and timely caregiver attention.
 
+## Facial Intelligence — Deep Learning & Face Mesh
+
+SilentVoice proposes a computer-vision pathway that studies changes in facial expression over time. A facial landmark model identifies the geometry of the face, while a separately trained deep-learning model investigates patterns associated with possible discomfort.
+
+<p align="center">
+  <img src="https://developers.google.com/static/mediapipe/images/solutions/examples/face_landmark.png" alt="Photograph of a person alongside the same face with a triangular facial landmark mesh overlaid on the eyes, eyebrows, nose, mouth and facial outline." width="820">
+</p>
+<p align="center"><em>Figure 1. Real facial photograph and landmark-mesh overlay. Reference demonstration from <a href="https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker">Google AI Edge — MediaPipe Face Landmarker</a> (documentation: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, except where otherwise noted). This is an external demonstration of landmark tracking, not a SilentVoice prediction or a pain-labelled patient image.</em></p>
+
+### How facial features become distress indicators
+
+MediaPipe Face Landmarker can estimate 478 three-dimensional facial landmarks and optionally return 52 facial-expression blendshape coefficients. These are geometric and expression descriptors, not pain scores. SilentVoice proposes to use such observations with a trained classifier and temporal analysis to investigate possible pain-related facial behaviour.
+
+| Facial observation | Research relevance |
+| :--- | :--- |
+| Brow lowering (AU4) | Changes in brow position and tension. |
+| Orbital tightening (AU6/AU7) | Cheek raising and eyelid tightening. |
+| Nose wrinkling or upper-lip raising (AU9/AU10) | Changes around the nose and upper lip. |
+| Eye closure (AU43) | Eye closure assessed in temporal context. |
+
+AU refers to a Facial Action Coding System (FACS) action unit. The above are examples from published pain-expression research, not a rule that any particular expression establishes pain. Blendshape coefficients are not interchangeable with validated FACS labels.
+
+### Proposed facial deep-learning workflow
+
+```mermaid
+flowchart LR
+    A["Camera frames"] --> B["Face detection and landmark tracking"]
+    B --> C{"Usable face observations?"}
+    C -->|Yes| D["Facial feature representation"]
+    D --> E["Trained deep-learning model"]
+    E --> F["Temporal distress indicators and uncertainty"]
+    F --> G["Multimodal assessment"]
+    C -->|No| H["Mark facial input unavailable"]
+    H --> G
+    G --> I["Caregiver review when warranted"]
+
+    classDef neutral fill:#ffffff,stroke:#151515,color:#151515
+    classDef accent fill:#fff0e9,stroke:#FF4B23,color:#151515
+    classDef dark fill:#151515,stroke:#151515,color:#ffffff
+    class A,B,D,H neutral
+    class C,E,F,G accent
+    class I dark
+```
+
+The proposed facial model would learn from appropriately authorised, labelled expression data, with independent subject-wise evaluation before deployment. Other observations and patient context would inform the final caregiver-facing assessment. Missing facial evidence must not be interpreted as absence of pain.
+
+**Scientific references:** [MediaPipe Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker) · [Prkachin & Solomon (2008), pain expression research](https://pubmed.ncbi.nlm.nih.gov/18502049/) · [UNBC-McMaster pain expression archive study](https://experts.mcmaster.ca/scholarly-works/1725573).
+
+Facial expressions alone cannot establish the presence, intensity or anatomical origin of pain. This workflow describes the proposed approach; clinical performance remains unvalidated.
+
 ## Neuroscience Foundation — Spinal Cord & Distress Prediction
 
 The spinal cord is a major relay and processing structure between the peripheral nervous system and the brain. Nociceptive signals from the body enter through sensory roots, undergo processing in the dorsal horn and can travel through ascending pathways to higher brain centres. These pathways are also influenced by descending modulation.
@@ -39,11 +89,11 @@ The spinal cord is a major relay and processing structure between the peripheral
 <p align="center">
   <img src="docs/vertebral-column.jpg" alt="Anatomical illustration of the human vertebral column in lateral view, labelled cervical, thoracic, lumbar, sacral and coccygeal regions." width="720">
 </p>
-<p align="center"><em>Figure 1. Human vertebral column — 3D-style anatomical illustration supplied for project documentation.</em></p>
+<p align="center"><em>Figure 2. Human vertebral column — 3D-style anatomical illustration supplied for project documentation.</em></p>
 
 The illustration depicts the **vertebral column (bony spine)**, which protects the spinal cord within the vertebral canal. The neural spinal cord is distinct from the surrounding bones. In particular, there are seven cervical vertebrae (C1–C7) but eight cervical spinal cord segments and pairs of cervical spinal nerves (C1–C8). Vertebral levels and spinal cord segment levels do not correspond exactly.
 
-The following table describes neural segments, rather than the numbered vertebrae in Figure 1. The illustration is for anatomical orientation only; it is not a validated clinical model or an electrode placement guide.
+The following table describes neural segments, rather than the numbered vertebrae in Figure 2. The illustration is for anatomical orientation only; it is not a validated clinical model or an electrode placement guide.
 
 | Anatomical region | Relevance |
 | :--- | :--- |
