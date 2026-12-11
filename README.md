@@ -34,9 +34,16 @@ Conventional bedside assessments remain essential, but intermittent observation 
 
 The spinal cord is a major relay and processing structure between the peripheral nervous system and the brain. Nociceptive signals from the body enter through sensory roots, undergo processing in the dorsal horn and can travel through ascending pathways to higher brain centres. These pathways are also influenced by descending modulation.
 
+### Human spinal anatomy
+
 <p align="center">
-  <img src="docs/spinal-cord-neuroscience.svg" alt="Schematic spinal cord structure showing cervical, thoracic, lumbar, sacral and coccygeal segments, alongside the nociceptive pathway from peripheral receptors to the brain." width="100%">
+  <img src="docs/vertebral-column.jpg" alt="Anatomical illustration of the human vertebral column in lateral view, labelled cervical, thoracic, lumbar, sacral and coccygeal regions." width="720">
 </p>
+<p align="center"><em>Figure 1. Human vertebral column — 3D-style anatomical illustration supplied for project documentation.</em></p>
+
+The illustration depicts the **vertebral column (bony spine)**, which protects the spinal cord within the vertebral canal. The neural spinal cord is distinct from the surrounding bones. In particular, there are seven cervical vertebrae (C1–C7) but eight cervical spinal cord segments and pairs of cervical spinal nerves (C1–C8). Vertebral levels and spinal cord segment levels do not correspond exactly.
+
+The following table describes neural segments, rather than the numbered vertebrae in Figure 1. The illustration is for anatomical orientation only; it is not a validated clinical model or an electrode placement guide.
 
 | Anatomical region | Relevance |
 | :--- | :--- |
