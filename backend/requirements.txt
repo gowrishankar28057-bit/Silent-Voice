@@ -1,2 +1,0 @@
-# Dependency manifest scaffold.
-# Approved runtime dependencies and tested versions will be added during setup.
