@@ -265,6 +265,12 @@ SilentVoice aims to support earlier recognition of distress, more informed careg
 
 > **Project status:** Research and prototype development. The architecture and capabilities above describe the proposed system, not validated clinical performance. SilentVoice is not a clinically validated medical device and does not replace professional assessment.
 
+## Engineering Documentation
+
+[Software architecture and directory guide](docs/code-architecture.md) · [Data contracts](docs/data-contract.md) · [Validation principles](docs/validation.md)
+
+The public source layout is a scaffold for the proposed project. It does not contain a runnable application or proprietary research implementation.
+
 ## Team
 
 **Mute Code** — SilentVoice  
