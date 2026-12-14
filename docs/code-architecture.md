@@ -1,70 +1,107 @@
-# SilentVoice — modular project structure
+# SilentVoice — Software Architecture
 
-Status: scaffold only. The existing README files are preserved unchanged. Each module will receive actual source and permitted evidence only after local testing.
+## Scope
+
+SilentVoice is a research prototype for multimodal pain-associated behavior assessment. It uses existing cameras and microphones, with software-defined sensing, recorded data and explicitly simulated biosignals. No dedicated wearable, electrode, ESP32 or external patient-connected acquisition device is required for the planned digital demonstration. Camera and microphone are still physical sensors. A simulated or inferred biosignal is not a measured patient biosignal. Clinical reliability is unestablished.
+
+## Repository layout
 
 ```text
-01_Face/
+face/
     mathematics/
     preprocessing/
     models/
     training/
     inference/
     validation/
-02_Body/
+body/
     mathematics/
     preprocessing/
     models/
     training/
     inference/
     validation/
-03_Sound/
+sound/
     mathematics/
     preprocessing/
     models/
     training/
     inference/
     validation/
-04_Spinal/
+spinal/
     mathematics/
     signal_processing/
     models/
     training/
     inference/
     validation/
-05_Hardware/
-    digital_hardware/
-    signal_acquisition/
+virtual_hardware/
+    simulation/
+    replay/
     interfaces/
     validation/
-06_Multimodal_DL/
-    feature_alignment/
-    adaptive_attention/
-    fusion_model/
+multimodal/
+    synchronization/
+    fusion/
     training/
     inference/
-07_Final_Application/
-    digital_twin/
-    dashboard/
+application/
     backend/
     frontend/
-    api/
-08_System_Validation/
-    integration_tests/
-    benchmark_results/
-    research_reports/
+    digital_twin/
+    dashboard/
+tests/
+    integration/
+    end_to_end/
+    benchmarks/
+docs/
+README.md
+LICENSE
+.gitignore
+.env.example
 ```
 
-## Development order
+The existing README files at the root, model_weights/ and training/datasets/ are retained unchanged. The latter two paths are legacy documentation-only paths, not new implementation locations. Existing README-linked illustrations and documents remain intact.
 
-1. Face: Codex imports existing facial work, verifies training and previews webcam with the owner; commit and push Face separately.
-2. Body: owner supplies existing local body work and approximately 30 GB local dataset to Codex where permitted. Inspect, preserve baseline, implement approved formula changes, validate and preview, then commit Body separately.
-3. Sound: develop, train, test and commit independently.
-4. Spinal: owner develops the paraspinal DL formula; Vishal develops the signal/hardware contribution independently. Integrate only after reviewing both.
-5. Hardware: record signal interfaces, digital simulation and safe acquisition constraints.
-6. Multimodal DL: align timestamps and feature dimensions; distinguish unavailable, live, recorded and simulated inputs. Learned fusion requires synchronized data and compatible labels.
-7. Final application: interactive anatomical digital twin visualization and dashboard, with live modalities, signal plots, quality and status.
-8. System validation and final reviewed release.
+## Module boundaries
 
-Existing model_weights/README.md and training/datasets/README.md remain at their original paths solely to preserve them. The README-linked neuroscience illustrations and supporting documents remain. Source code should now follow the numbered directories above.
+| Module | Responsibility |
+| --- | --- |
+| face | Facial action-unit extraction, Hybrid ARPT research, temporal expression inference |
+| body | Pose tracking, kinematics, movement analysis and model evaluation |
+| sound | Audio feature extraction and pain-associated vocal event analysis |
+| spinal | Paraspinal signal research, mathematical modeling and inference from appropriately labeled data |
+| virtual_hardware | Software-defined signal sources, deterministic simulation, authorized recording replay and typed signal interfaces; no physical device drivers |
+| multimodal | Synchronization, feature alignment, missing-modality handling and validated fusion |
+| application | Backend services, frontend, interactive anatomical digital twin and monitoring dashboard |
+| tests | Cross-module, end-to-end and reproducible benchmark tests |
 
-No raw biomedical data, personal recordings, credentials or unapproved weights may be committed to this public repository. Keep them in local storage outside the repository where possible. All reported model performance must be backed by actual tests. No clinical reliability is claimed.
+## Data flow
+
+```mermaid
+flowchart TD
+    C["Camera"] --> F["Face"]
+    C --> B["Body"]
+    M["Microphone"] --> S["Sound"]
+    R["Authorized replay / synthetic generator"] --> V["Virtual hardware"]
+    V --> P["Paraspinal analysis"]
+    F --> U["Synchronization and multimodal fusion"]
+    B --> U
+    S --> U
+    P --> U
+    U --> D["Digital twin"]
+    U --> H["Monitoring dashboard"]
+```
+
+Virtual hardware is a logical input layer rather than a fifth independent evidence modality. Synthetic signals must be excluded from real-patient assessment. If a virtual signal is derived from camera or audio data, record its provenance and avoid double-counting that evidence in fusion. See [Data contracts](data-contract.md).
+
+## Development and integration
+
+1. Codex imports existing Face code into face/, verifies model and camera preview with the project owner, then commits Face separately.
+2. The owner supplies existing Body work and local data (reported approximately 30 GB). Codex preserves the baseline, implements approved formula changes, evaluates and previews Body with the owner, then commits Body separately. Do not redownload existing data.
+3. Develop and validate Sound after Body review.
+4. The owner derives the Spinal DL formula; Vishal independently develops the virtual signal pipeline. Integrate his contribution into virtual_hardware/ and connect it to spinal/ after review.
+5. Integrate validated modalities using synchronized inputs and compatible targets. Without appropriate data, label fusion as demonstration-only rather than a trained clinical model.
+6. Build the digital twin and dashboard, test the complete system, and make a reviewed release.
+
+All model code directories are currently scaffolding, not completed implementations. Each milestone must document actual evaluation, reproducible commands and limitations in the relevant module's validation/ directory. Keep README files unchanged. Work on one module at a time and preserve team contributions; no force pushes. The repository is public: no raw biomedical data, identifiable recordings, credentials or unauthorized weights. Store restricted data outside agent-accessible folders unless expressly authorized. A local webcam preview is a software test, not clinical validation.
