@@ -1,0 +1,3 @@
+# Development handoff
+
+Start with Face only. Read AGENTS.md and PROJECT_STRUCTURE.md. Inspect the actual local Face implementation and its training logs before importing into 01_Face/. Run local preview with owner, save approved code and safe aggregate metrics, and commit/push a Face milestone. Next, wait for the owner to supply existing Body work locally; preserve its baseline, implement approved mathematical changes and validate before the Body commit. Do not re-download the reported 30 GB dataset or upload it to GitHub. Vishal works independently on Spinal/Hardware; the owner develops the spinal DL formula. No models or training results have been verified in this repository setup. Update this handoff with actual test evidence at each milestone.

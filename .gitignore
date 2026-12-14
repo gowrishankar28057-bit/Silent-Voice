@@ -247,3 +247,29 @@ node_modules/
 *.safetensors
 /runs/
 /checkpoints/
+
+# Local modality datasets and research artifacts
+**/datasets/
+**/raw_data/
+**/private_data/
+**/local_data/
+**/recordings/
+**/checkpoints/
+**/runs/
+**/model_weights/
+*.ckpt
+*.h5
+*.keras
+*.npz
+*.npy
+*.pkl
+*.joblib
+*.zip
+*.tar.gz
+# Preserve existing README paths
+!/training/datasets/
+/training/datasets/*
+!/training/datasets/README.md
+!/model_weights/
+/model_weights/*
+!/model_weights/README.md
