@@ -1,0 +1,14 @@
+[
+  {
+    "url": "https://download-r2.pytorch.org/whl/cu126/torch-2.10.0%2Bcu126-cp313-cp313-win_amd64.whl",
+    "sha256": "91e21e7ad572bf0136e5b7f192714f120c8abde8e128f1a0759f158951643822",
+    "bytes": "2589881709",
+    "expanded": 4118857363
+  },
+  {
+    "url": "https://download-r2.pytorch.org/whl/cu126/torchvision-0.25.0%2Bcu126-cp313-cp313-win_amd64.whl",
+    "sha256": "6f7994a27b7fe26f6b4828df20421af004986d01091b98ddbc9e763e384ce60a",
+    "bytes": "8811635",
+    "expanded": 23382708
+  }
+]

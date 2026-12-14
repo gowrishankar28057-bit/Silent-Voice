@@ -1,0 +1,112 @@
+{
+  "gru": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 0,
+    "missed_to_negative": 0,
+    "detected": 3,
+    "clear_negative": 5,
+    "unclear": 2,
+    "binary_correct": 9,
+    "brier": 0.12254688888788223
+  },
+  "cnn": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 0,
+    "missed_to_negative": 0,
+    "detected": 3,
+    "clear_negative": 5,
+    "unclear": 2,
+    "binary_correct": 8,
+    "brier": 0.11730380356311798
+  },
+  "lstm": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 0,
+    "missed_to_negative": 0,
+    "detected": 4,
+    "clear_negative": 5,
+    "unclear": 1,
+    "binary_correct": 10,
+    "brier": 0.08074350655078888
+  },
+  "transformer": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 1,
+    "missed_to_negative": 0,
+    "detected": 4,
+    "clear_negative": 3,
+    "unclear": 2,
+    "binary_correct": 8,
+    "brier": 0.13258084654808044
+  },
+  "hybrid": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 0,
+    "missed_to_negative": 0,
+    "detected": 1,
+    "clear_negative": 3,
+    "unclear": 6,
+    "binary_correct": 7,
+    "brier": 0.1985464096069336
+  },
+  "adaptive": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 0,
+    "missed_to_negative": 0,
+    "detected": 1,
+    "clear_negative": 3,
+    "unclear": 6,
+    "binary_correct": 7,
+    "brier": 0.19576787948608398
+  },
+  "no_attention": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 0,
+    "missed_to_negative": 0,
+    "detected": 1,
+    "clear_negative": 3,
+    "unclear": 6,
+    "binary_correct": 7,
+    "brier": 0.18645831942558289
+  },
+  "no_prior": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 0,
+    "missed_to_negative": 0,
+    "detected": 4,
+    "clear_negative": 4,
+    "unclear": 2,
+    "binary_correct": 9,
+    "brier": 0.08502643555402756
+  },
+  "selected": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 0,
+    "missed_to_negative": 0,
+    "detected": 1,
+    "clear_negative": 3,
+    "unclear": 6,
+    "binary_correct": 7,
+    "brier": 0.19576787948608398
+  },
+  "last_frame": {
+    "n": 10,
+    "positive": 5,
+    "false_alerts": 1,
+    "missed_to_negative": 1,
+    "detected": 1,
+    "clear_negative": 3,
+    "unclear": 4,
+    "binary_correct": 8,
+    "brier": 0.18960605561733246
+  }
+}

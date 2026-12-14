@@ -1,0 +1,17 @@
+{
+  "legacy_arpt/README.md": "1ba16bfa993e7d5ef22017e42b22be68a71c5aec318e7ee8028783699b30748b",
+  "legacy_arpt/experimental_image_baseline.py": "ea8a1d551c9045ed008dd71a49400dd0bc889c1f4d7347a872920b59d858f092",
+  "legacy_arpt/hybrid_results/gru_311.pt": "29903e9c88e0d458e29a6f8c3a50bfbcc83e5147328a06f7b58703ad717a7553",
+  "legacy_arpt/hybrid_results/gru_419.pt": "b5f30b71ceb19256294e82b8c685ea4e69e86c471fb1b1d80ee9081911fefac4",
+  "legacy_arpt/hybrid_results/gru_521.pt": "87ea31698b5c3536b44a3f4de8592abf2a0e163131f6d2acd1fe95ff7b875404",
+  "legacy_arpt/hybrid_results/gru_wide_311.pt": "e62e5e24cf8b49987e3ce49ac66db06a5b89eb45dba8a69a147b139b0337a403",
+  "legacy_arpt/hybrid_results/gru_wide_419.pt": "8e002d56417aec42458963be69a7cd9ee6bba8c9c4fb986baa5b3d2063f3aba2",
+  "legacy_arpt/hybrid_results/gru_wide_521.pt": "69034f8e7a34fb09e82127ea158939babcc957a0e11ed4e2fead759658a10aca",
+  "legacy_arpt/hybrid_results/hybrid_311.pt": "908a172304c30c6395c8c0134adf6cefe0f0ec34eb5c5604d051d0a1d4286001",
+  "legacy_arpt/hybrid_results/hybrid_419.pt": "a1239f450d548d5932a5f861331f67a2dd79f8db92947d352d2a3e47be641875",
+  "legacy_arpt/hybrid_results/hybrid_521.pt": "10331cc0e1195fb89081fcb1a2a841828d6dae68d7deb4a3f2a6cbba34cd9e89",
+  "legacy_arpt/hybrid_results/metrics.json": "8940c8494fc30f144465a0691c1ee308fbd49d584b39bf9c9fb75b94d0b7dbd9",
+  "legacy_arpt/train_hybrid.py": "9220fec45baeb3584cb867fc5bd073d292c046d267817f537f9010daa2edf4ef",
+  "legacy_arpt/train_v02.py": "7ed58dd781f74142bf3a2b1bd6923be3d00e3843b4f4c2872c02fac301411906",
+  "legacy_arpt/v01.py": "f8a4256e83b63878b68b92ca5034420b52c3fa1f74c9a773c46b96dc153f2a4f"
+}

@@ -1,0 +1,170 @@
+[
+  {
+    "seed": 311,
+    "epochs": 15,
+    "mode": "synthetic",
+    "split_subjects": [
+      30,
+      7,
+      8
+    ],
+    "models": {
+      "fixed_pspi": {
+        "mae": 1.3088505268096924,
+        "rmse": 1.6485222578048706,
+        "positive_mae": 1.2996801137924194,
+        "n_windows": 320,
+        "zero_reference_n": 76,
+        "zero_reference_mae": 1.3382922410964966
+      },
+      "gru": {
+        "mae": 0.849088191986084,
+        "rmse": 1.1263763904571533,
+        "positive_mae": 0.9890239238739014,
+        "n_windows": 320,
+        "zero_reference_n": 76,
+        "zero_reference_mae": 0.39982062578201294,
+        "parameters": 8977
+      },
+      "hybrid": {
+        "mae": 0.8195082545280457,
+        "rmse": 1.0752323865890503,
+        "positive_mae": 0.9415344595909119,
+        "n_windows": 320,
+        "zero_reference_n": 76,
+        "zero_reference_mae": 0.4277400076389313,
+        "parameters": 16689
+      },
+      "blend": {
+        "mae": 0.8316395878791809,
+        "rmse": 1.0880683660507202,
+        "positive_mae": 0.9644013047218323,
+        "n_windows": 320,
+        "zero_reference_n": 76,
+        "zero_reference_mae": 0.40540453791618347
+      },
+      "gru_wide": {
+        "mae": 0.8404026031494141,
+        "rmse": 1.1428569555282593,
+        "positive_mae": 0.992181122303009,
+        "n_windows": 320,
+        "zero_reference_n": 76,
+        "zero_reference_mae": 0.35311347246170044,
+        "parameters": 16349
+      }
+    },
+    "hybrid_blend_weight": 0.2
+  },
+  {
+    "seed": 419,
+    "epochs": 15,
+    "mode": "synthetic",
+    "split_subjects": [
+      30,
+      7,
+      8
+    ],
+    "models": {
+      "fixed_pspi": {
+        "mae": 1.189812183380127,
+        "rmse": 1.5533413887023926,
+        "positive_mae": 1.1500475406646729,
+        "n_windows": 320,
+        "zero_reference_n": 64,
+        "zero_reference_mae": 1.3488706350326538
+      },
+      "gru": {
+        "mae": 0.7495829463005066,
+        "rmse": 1.0247069597244263,
+        "positive_mae": 0.8407139778137207,
+        "n_windows": 320,
+        "zero_reference_n": 64,
+        "zero_reference_mae": 0.3850589692592621,
+        "parameters": 8977
+      },
+      "hybrid": {
+        "mae": 0.7769750356674194,
+        "rmse": 1.06675386428833,
+        "positive_mae": 0.9051817059516907,
+        "n_windows": 320,
+        "zero_reference_n": 64,
+        "zero_reference_mae": 0.26414865255355835,
+        "parameters": 16689
+      },
+      "blend": {
+        "mae": 0.735233724117279,
+        "rmse": 1.0042601823806763,
+        "positive_mae": 0.8409140110015869,
+        "n_windows": 320,
+        "zero_reference_n": 64,
+        "zero_reference_mae": 0.3125128149986267
+      },
+      "gru_wide": {
+        "mae": 0.7936071753501892,
+        "rmse": 1.0937470197677612,
+        "positive_mae": 0.9400460720062256,
+        "n_windows": 320,
+        "zero_reference_n": 64,
+        "zero_reference_mae": 0.2078516036272049,
+        "parameters": 16349
+      }
+    },
+    "hybrid_blend_weight": 0.6
+  },
+  {
+    "seed": 521,
+    "epochs": 15,
+    "mode": "synthetic",
+    "split_subjects": [
+      30,
+      7,
+      8
+    ],
+    "models": {
+      "fixed_pspi": {
+        "mae": 1.1856411695480347,
+        "rmse": 1.4947144985198975,
+        "positive_mae": 1.2155314683914185,
+        "n_windows": 320,
+        "zero_reference_n": 58,
+        "zero_reference_mae": 1.0506194829940796
+      },
+      "gru": {
+        "mae": 0.7518810629844666,
+        "rmse": 0.9856955409049988,
+        "positive_mae": 0.8513294458389282,
+        "n_windows": 320,
+        "zero_reference_n": 58,
+        "zero_reference_mae": 0.30264848470687866,
+        "parameters": 8977
+      },
+      "hybrid": {
+        "mae": 0.6444388031959534,
+        "rmse": 0.8650084137916565,
+        "positive_mae": 0.7413439154624939,
+        "n_windows": 320,
+        "zero_reference_n": 58,
+        "zero_reference_mae": 0.2066947966814041,
+        "parameters": 16689
+      },
+      "blend": {
+        "mae": 0.6280708312988281,
+        "rmse": 0.8368801474571228,
+        "positive_mae": 0.712855875492096,
+        "n_windows": 320,
+        "zero_reference_n": 58,
+        "zero_reference_mae": 0.24507629871368408
+      },
+      "gru_wide": {
+        "mae": 0.7590011358261108,
+        "rmse": 1.0194121599197388,
+        "positive_mae": 0.8689468502998352,
+        "n_windows": 320,
+        "zero_reference_n": 58,
+        "zero_reference_mae": 0.26235026121139526,
+        "parameters": 16349
+      }
+    },
+    "hybrid_blend_weight": 0.6
+  }
+]
