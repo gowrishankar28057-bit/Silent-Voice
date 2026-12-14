@@ -155,6 +155,8 @@ def main(panel=None):
         if not cam.isOpened():raise RuntimeError("Camera unavailable")
         cv2.namedWindow(name,cv2.WINDOW_AUTOSIZE)
         def click(event,x,y,flags,arg):
+            if event==cv2.EVENT_LBUTTONUP and getattr(p,"scale",1)!=1:
+                x,y=int(x/p.scale),int(y/p.scale)
             if event==cv2.EVENT_LBUTTONUP and 766<=x<=1128 and 548<=y<=604:getattr(p,"click",p.reset)()
         cv2.setMouseCallback(name,click)
         first=True

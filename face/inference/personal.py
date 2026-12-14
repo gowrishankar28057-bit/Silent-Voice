@@ -1,6 +1,6 @@
 """Session-only personalization. No identity matching or persistent examples."""
-from .jury import Panel,main,encoder,detector,feature,torch,cv2,np,time
-from .camera import crop
+from .jury import Panel,main,encoder,detector,torch,cv2,np,time
+from .camera import crop,feature
 
 poses=[
  ("Resting expression","Relax your face and look straight ahead."),
@@ -16,10 +16,11 @@ def unit(x):
 
 class Profile:
     def __init__(self):
+        self.centers=None
         self.examples=[]
         self.recent=[]
     @property
-    def ready(self):return len(self.examples)==len(order)
+    def ready(self):return self.centers is not None
     def add(self,samples):
         a=np.asarray(samples)
         if a.shape!=(12,512) or not np.isfinite(a).all():raise ValueError("invalid samples")
@@ -34,12 +35,10 @@ class Profile:
         elif any(1-float(v@center)<.002 for v in self.examples):
             return "That looks too similar to an earlier pose. Try a distinct, comfortable expression."
         self.examples.append(center)
-        if self.ready:
+        if len(self.examples)==len(order):
             self.centers=np.stack([unit(np.mean([v for v,j in zip(self.examples,order) if j==k],0)) for k in range(6)])
             self.radius=np.array([np.clip(.018+1.5*(1-float(self.examples[k]@self.examples[order.index(k,6)])),.035,.13) for k in range(6)])
             self.examples.clear()
-            self.examples.extend(self.centers)
-            self.examples.extend(self.centers)
         return None
     def classify(self,z):
         distances=1-self.centers@z
@@ -102,7 +101,8 @@ class Personal(Panel):
         self.state=("Waiting for a clear view",{"multiple faces":"Only the presenter should be in view.","lighting or blur":"Improve lighting and focus.","framing":"Move back slightly."}.get(status,"Center one face in the camera."),"No expression result is being shown.")
     @torch.no_grad()
     def step(self,frame,t):
-        patch,status,_=crop(frame,self.det)
+        self.current=None
+        patch,status,q=crop(frame,self.det)
         if patch is None or time.monotonic()-t>.5:
             self.pause(status)
             return
@@ -124,6 +124,7 @@ class Personal(Panel):
         if not np.isfinite(z).all() or time.monotonic()-t>.5:
             self.pause("invalid")
             return
+        self.current=(z,q)
         if self.profile.ready:
             self.due=t+.09
             self.heading="Why this result?"

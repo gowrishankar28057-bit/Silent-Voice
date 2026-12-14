@@ -1,0 +1,9 @@
+mediapipe==0.10.35
+opencv-contrib-python==5.1.0.95
+matplotlib==3.11.2
+absl-py==2.5.1
+flatbuffers==25.12.19
+sounddevice==0.5.6
+cffi==2.0.0
+pycparser==3.0
+certifi==2026.11.20
