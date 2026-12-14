@@ -1,0 +1,190 @@
+{
+  "status": "INVALID POSTURE LABELS - POLAR lineage",
+  "aggregate": {
+    "new_validation": {
+      "balanced_accuracy": 0.9351111111111111,
+      "lying_recall": 0.9386666666666666,
+      "classification_report": {
+        "lying": {
+          "precision": 0.9386666666666666,
+          "recall": 0.9386666666666666,
+          "f1-score": 0.9386666666666666,
+          "support": 375.0
+        },
+        "sitting": {
+          "precision": 0.9745762711864406,
+          "recall": 0.92,
+          "f1-score": 0.9465020576131687,
+          "support": 375.0
+        },
+        "standing": {
+          "precision": 0.8964646464646465,
+          "recall": 0.9466666666666667,
+          "f1-score": 0.920881971465629,
+          "support": 375.0
+        },
+        "accuracy": 0.9351111111111111,
+        "macro avg": {
+          "precision": 0.9365691947725846,
+          "recall": 0.9351111111111111,
+          "f1-score": 0.9353502319151548,
+          "support": 1125.0
+        },
+        "weighted avg": {
+          "precision": 0.9365691947725845,
+          "recall": 0.9351111111111111,
+          "f1-score": 0.935350231915155,
+          "support": 1125.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          352,
+          4,
+          19
+        ],
+        [
+          8,
+          345,
+          22
+        ],
+        [
+          15,
+          5,
+          355
+        ]
+      ],
+      "labels": [
+        "lying",
+        "sitting",
+        "standing"
+      ],
+      "rows": 1125
+    },
+    "new_test": {
+      "balanced_accuracy": 0.9324444444444445,
+      "lying_recall": 0.9226666666666666,
+      "classification_report": {
+        "lying": {
+          "precision": 0.9427792915531336,
+          "recall": 0.9226666666666666,
+          "f1-score": 0.9326145552560647,
+          "support": 375.0
+        },
+        "sitting": {
+          "precision": 0.9561643835616438,
+          "recall": 0.9306666666666666,
+          "f1-score": 0.9432432432432433,
+          "support": 375.0
+        },
+        "standing": {
+          "precision": 0.9007633587786259,
+          "recall": 0.944,
+          "f1-score": 0.921875,
+          "support": 375.0
+        },
+        "accuracy": 0.9324444444444444,
+        "macro avg": {
+          "precision": 0.9332356779644678,
+          "recall": 0.9324444444444445,
+          "f1-score": 0.9325775994997693,
+          "support": 1125.0
+        },
+        "weighted avg": {
+          "precision": 0.9332356779644677,
+          "recall": 0.9324444444444444,
+          "f1-score": 0.9325775994997694,
+          "support": 1125.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          346,
+          10,
+          19
+        ],
+        [
+          6,
+          349,
+          20
+        ],
+        [
+          15,
+          6,
+          354
+        ]
+      ],
+      "labels": [
+        "lying",
+        "sitting",
+        "standing"
+      ],
+      "rows": 1125
+    },
+    "train_counts": {
+      "standing": 1796,
+      "sitting": 1598,
+      "lying": 1503
+    },
+    "old_test": {
+      "balanced_accuracy": 0.31555555555555553,
+      "lying_recall": 0.0,
+      "classification_report": {
+        "lying": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 375.0
+        },
+        "sitting": {
+          "precision": 0.006756756756756757,
+          "recall": 0.005333333333333333,
+          "f1-score": 0.005961251862891207,
+          "support": 375.0
+        },
+        "standing": {
+          "precision": 0.42581423401688784,
+          "recall": 0.9413333333333334,
+          "f1-score": 0.5863787375415282,
+          "support": 375.0
+        },
+        "accuracy": 0.31555555555555553,
+        "macro avg": {
+          "precision": 0.14419033025788153,
+          "recall": 0.31555555555555553,
+          "f1-score": 0.1974466631348065,
+          "support": 1125.0
+        },
+        "weighted avg": {
+          "precision": 0.14419033025788153,
+          "recall": 0.31555555555555553,
+          "f1-score": 0.1974466631348065,
+          "support": 1125.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          272,
+          103
+        ],
+        [
+          0,
+          2,
+          373
+        ],
+        [
+          0,
+          22,
+          353
+        ]
+      ],
+      "labels": [
+        "lying",
+        "sitting",
+        "standing"
+      ],
+      "rows": 1125
+    }
+  }
+}

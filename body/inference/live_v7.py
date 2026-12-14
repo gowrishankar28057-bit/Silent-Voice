@@ -1,0 +1,149 @@
+"""SilentVoice V7. Preserves all saved models. Run in project root."""
+import argparse, time, threading, json, uuid
+from collections import deque
+from pathlib import Path
+import cv2, numpy as np, pandas as pd, joblib
+from motion_quality import visible, hand_region
+from posture_v7 import transform, decide, RAW
+from motion_core import MotionWindow, from_mp, observations, describe
+from motion_events import write_latest, append_event
+import live_intelligence as ui
+
+# V4 display anchors expanded; no change to original files on disk.
+ui.REGIONS.update({'abdomen':(11,12,23,24),'left_ankle':(27,), 'right_ankle':(28,)})
+old_region_point=ui.region_point
+def region_point(points,region):
+    if region=='abdomen' and all(i in points for i in (11,12,23,24)):
+        sh=np.mean([points[11],points[12]],0); hip=np.mean([points[23],points[24]],0)
+        return tuple(np.rint(sh+.72*(hip-sh)).astype(int))
+    if region=='neck' and all(i in points for i in (0,11,12)):
+        sh=np.mean([points[11],points[12]],0)
+        return tuple(np.rint(sh+.30*(np.array(points[0])-sh)).astype(int))
+    return old_region_point(points,region)
+ui.region_point=region_point
+
+class VideoAdapter:
+    def __init__(self, detector): self.detector=detector; self.last=-1
+    def detect(self,image):
+        self.last=max(self.last+1,time.monotonic_ns()//1_000_000)
+        return self.detector.detect_for_video(image,self.last)
+
+class Stable:
+    def __init__(self,hold): self.hold=hold; self.key='unknown'; self.start=0.; self.last=None
+    def update(self,key,now):
+        if key!=self.key or (self.last is not None and now-self.last>.65): self.key=key; self.start=now
+        self.last=now
+        return key if key!='unknown' and now-self.start>=self.hold else 'unknown'
+
+def fast_model(m):
+    if hasattr(m,'n_jobs'): m.n_jobs=1
+    return m
+
+def local_review(region):
+    return {'source':'local_rules','observation':('Hand near '+region.replace('_',' ')+'; possible discomfort-related gesture.' if region!='unknown' else 'No localized gesture established.'),'review':'Assess patient comfort and positioning using the existing care plan.','pain_status':'undetermined','medical_cause':'undetermined'}
+
+
+def main():
+    from features import extract,MODEL,make_detector
+    import mediapipe as mp
+    p=argparse.ArgumentParser(); p.add_argument('--posture-model',default='models/posture_v7.joblib'); p.add_argument('--camera',type=int,default=0); p.add_argument('--gemini',action='store_true'); p.add_argument('--auto-gemini',action='store_true'); p.add_argument('--cooldown',type=float,default=30); p.add_argument('--width',type=int,default=640); p.add_argument('--hold',type=float,default=.85); a=p.parse_args()
+    if a.auto_gemini and not a.gemini: p.error('--auto-gemini requires --gemini')
+    obj=joblib.load(a.posture_model); model=fast_model(obj['model'])
+    nov=joblib.load('models/novelty.joblib') if Path('models/novelty.joblib').exists() else None
+    if nov:
+        for m in nov['models'].values(): fast_model(m)
+    behavior=fast_model(joblib.load('models/behavior.joblib')['model']) if Path('models/behavior.joblib').exists() else None
+    if not MODEL.exists():
+        with make_detector(): pass
+    detector=mp.tasks.vision.PoseLandmarker.create_from_options(mp.tasks.vision.PoseLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL)),running_mode=mp.tasks.vision.RunningMode.VIDEO,num_poses=1))
+    cap=cv2.VideoCapture(a.camera); cap.set(cv2.CAP_PROP_FRAME_WIDTH,a.width); cap.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
+    if not cap.isOpened(): detector.close(); cap.release(); raise SystemExit('Cannot open camera')
+    posture_stable=Stable(.30); gesture_stable=Stable(max(.4,a.hold)); tracker=ui.DisplayTracker(); win=MotionWindow()
+    rf='unknown'; rfscore=0.; margin=0.; last_rf=-1e9; last_action=-1e9; last_export=-1e9; last_request=-1e9
+    last_label='unknown'; since=time.monotonic(); prev=since; fps=0.; event=None; motion={}; worker=None; cloud={'state':'idle','event_id':None}; lock=threading.Lock()
+    def send(evidence):
+        t=time.monotonic(); result=None; error=None
+        try:
+            from gemini_fast import report
+            # Compact body-only event; avoid sending raw landmarks or images.
+            payload={k:evidence[k] for k in ('posture','posture_source','observed_seconds','body_motion','event','pain_status','medical_cause')}
+            payload['body_motion']={k:v for k,v in payload['body_motion'].items() if k not in ('action','action_model_score') or payload['body_motion'].get('action_model_agrees')}
+            result=report(payload)
+        except Exception as e: error=type(e).__name__; print('Gemini request failed:',error)
+        record={'event_id':evidence['event_id'],'timestamp':time.time(),'latency_seconds':round(time.monotonic()-t,2),'status':'ready' if result is not None else 'error','report':result,'error':error}
+        try: write_latest('output/gemini_report.json',record)
+        except OSError as e: print('Gemini output error:',e)
+        with lock: cloud.update(state=record['status'],event_id=record['event_id'],latency=record['latency_seconds'])
+        if result is not None: print(json.dumps(record,indent=2))
+    try:
+        cv2.namedWindow('SilentVoice V7',cv2.WINDOW_NORMAL); cv2.resizeWindow('SilentVoice V7',1280,720)
+        with detector:
+            adapter=VideoAdapter(detector)
+            while True:
+                ok,frame=cap.read()
+                if not ok: break
+                if frame.shape[1]>a.width: frame=cv2.resize(frame,(a.width,round(frame.shape[0]*a.width/frame.shape[1])))
+                f,pts=extract(adapter,frame); now=time.monotonic(); h,w=frame.shape[:2]; points=visible(pts,w,h)
+                if f is None: rf='unknown'; rfscore=0.; margin=0.; last_rf=-1e9
+                elif now-last_rf>=.20:
+                    probs=model.predict_proba(transform(pd.DataFrame([f],columns=RAW),obj.get('mode','raw')))[0]
+                    order=np.argsort(probs); i=int(order[-1]); rfscore=float(probs[i]); margin=rfscore-float(probs[order[-2]]); rf=str(model.classes_[i]); last_rf=now
+                candidate,score,source,tilt=decide(f,rf,rfscore,margin)
+                label=posture_stable.update(candidate,now)
+                if label!=last_label: since=now; last_label=label
+                elapsed=now-since if label!='unknown' else 0.
+                region,distance,hand_ok=hand_region(points)
+                active=gesture_stable.update(region,now); new_event=False
+                if active=='unknown': event=None
+                elif event is None or active!=event['region']:
+                    event={'event_id':uuid.uuid4().hex[:12],'region':active,'source':'proximity_rule','observed_behavior':'sustained projected hand proximity','timestamp':time.time(),'pain_status':'undetermined','medical_cause':'undetermined','review_required':True}; new_event=True
+                if event: event['observed_duration_seconds']=round(now-gesture_stable.start,2)
+                seq=win.update(from_mp(pts,w,h),now)
+                if seq is None: motion={}; last_action=-1e9
+                elif now-last_action>=.5:
+                    motion=observations(seq); motion.pop('near_region',None); motion.pop('near_fraction',None)
+                    if nov and f is not None and label in nov['models']:
+                        motion['pose_novelty']=bool(nov['models'][label].predict(pd.DataFrame([f],columns=nov['columns']))[0]==-1)
+                    if behavior is not None:
+                        probs=behavior.predict_proba([describe(seq)])[0]; i=int(np.argmax(probs)); motion.update(action=str(behavior.classes_[i]),action_model_score=round(float(probs[i]),3))
+                    last_action=now
+                # NTU cannot classify shoulders. Its action labels remain separate evidence,
+                # and never override the regional geometry or establish actual pain.
+                motion.update(raw_posture=rf,raw_posture_score=round(rfscore,3),posture_decision_reason=source,near_region=active,projected_distance=distance if active!='unknown' else None,hand_tracking_available=hand_ok,torso_tilt_deg=tilt)
+                if 'action' in motion:
+                    motion['action_model_agrees']=bool(active!='unknown' and motion['action']==('touch_'+active) and motion['action_model_score']>=.75)
+                motion['display']='Motion: '+('near '+active.replace('_',' ') if active!='unknown' else 'no stable region')
+                motion['novelty_display']='Novelty: '+('unusual pose' if motion['pose_novelty'] else 'within baseline') if 'pose_novelty' in motion else 'Novelty: unavailable'
+                signal={'active':True,'source':'proximity_rule','region':active,'note':'Pain unknown'} if event else ui.empty_signal('No stable region; pain unknown')
+                instant=1/max(now-prev,.001); prev=now; fps=instant if not fps else .9*fps+.1*instant
+                ev_id=event['event_id'] if event else None
+                evidence={'timestamp':time.time(),'event_id':ev_id,'posture':label,'posture_source':source if label!='unknown' else 'undetermined','posture_model_score':round(score,3) if label!='unknown' and score is not None else None,'observed_seconds':round(elapsed,1),'tracking_available':bool(points),'behavior_model_loaded':behavior is not None,'novelty_model_loaded':nov is not None,'body_motion':{k:v for k,v in motion.items() if not k.endswith('display')},'event':dict(event) if event else None,'local_review':local_review(active),'pain_status':'undetermined','medical_cause':'undetermined'}
+                canvas=ui.dashboard(frame,pts,tracker,label,score or 0,elapsed,fps,signal,False,a.gemini,now,f is not None,motion)
+                # Replace RF score area so geometry is not mislabeled as ML confidence.
+                cv2.rectangle(canvas,(902,161),(1248,216),ui.PANEL,-1)
+                ui.text(canvas,('Raw ML: %s %.0f%%'%(rf,100*rfscore)),910,181,.48,ui.CYAN)
+                ui.text(canvas,('Final: '+source)[:41],910,204,.38,ui.MUTED)
+                with lock: status=dict(cloud)
+                cloud_text='OFF' if not a.gemini else status['state'].upper()+(' %.1fs'%status['latency'] if status['state'] in ('ready','error') and 'latency' in status else '')
+                if status['state'] in ('ready','error') and status['event_id']!=ev_id: cloud_text+=' (previous event)'
+                ui.text(canvas,'GEMINI: '+cloud_text+'  |  Local result independent',560,686,.46,ui.MUTED)
+                cv2.imshow('SilentVoice V7',canvas); key=cv2.waitKey(1)&255
+                if key in (ord('q'),27): break
+                if now-last_export>=.5 or new_event:
+                    try: write_latest('output/body_latest.json',evidence)
+                    except OSError as e: print('Local output error:',e)
+                    last_export=now
+                if new_event:
+                    try: append_event('output/body_events.jsonl',evidence)
+                    except OSError as e: print('Event log error:',e)
+                    print('Local gesture:',active,'| Pain unknown')
+                if a.gemini and (key==ord('g') or (a.auto_gemini and new_event and now-last_request>=max(10,a.cooldown))):
+                    if not(worker and worker.is_alive()):
+                        last_request=now
+                        with lock: cloud.update(state='pending',event_id=ev_id)
+                        worker=threading.Thread(target=send,args=(evidence,),daemon=True); worker.start()
+                    else: print('Gemini busy; local results continue. Press G after completion for current evidence.')
+    finally:
+        cap.release(); cv2.destroyAllWindows()
+
+if __name__=='__main__': main()

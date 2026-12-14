@@ -1,0 +1,63 @@
+{
+  "status": "Historical demo only",
+  "aggregate": {
+    "balanced_accuracy": 0.5862722791050436,
+    "classification_report": {
+      "lying": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 116.0
+      },
+      "sitting": {
+        "precision": 0.7929824561403509,
+        "recall": 0.7713310580204779,
+        "f1-score": 0.7820069204152249,
+        "support": 293.0
+      },
+      "standing": {
+        "precision": 0.8654037886340977,
+        "recall": 0.987485779294653,
+        "f1-score": 0.922422954303932,
+        "support": 879.0
+      },
+      "accuracy": 0.8493788819875776,
+      "macro avg": {
+        "precision": 0.5527954149248162,
+        "recall": 0.5862722791050436,
+        "f1-score": 0.5681432915730523,
+        "support": 1288.0
+      },
+      "weighted avg": {
+        "precision": 0.7709889672814401,
+        "recall": 0.8493788819875776,
+        "f1-score": 0.8074051277288953,
+        "support": 1288.0
+      }
+    },
+    "labels": [
+      "lying",
+      "sitting",
+      "standing"
+    ],
+    "confusion_matrix": [
+      [
+        0,
+        48,
+        68
+      ],
+      [
+        0,
+        226,
+        67
+      ],
+      [
+        0,
+        11,
+        868
+      ]
+    ],
+    "train_rows": 397,
+    "heldout_rows": 1288
+  }
+}

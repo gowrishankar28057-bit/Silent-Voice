@@ -1,0 +1,68 @@
+{
+  "status": "Extraction counts only. POLAR labels invalid.",
+  "aggregate": [
+    {
+      "split": "test",
+      "label": "lying",
+      "attempted": 66,
+      "usable": 44,
+      "duplicates_skipped": 0
+    },
+    {
+      "split": "test",
+      "label": "sitting",
+      "attempted": 58,
+      "usable": 53,
+      "duplicates_skipped": 0
+    },
+    {
+      "split": "test",
+      "label": "standing",
+      "attempted": 55,
+      "usable": 53,
+      "duplicates_skipped": 0
+    },
+    {
+      "split": "val",
+      "label": "lying",
+      "attempted": 66,
+      "usable": 53,
+      "duplicates_skipped": 0
+    },
+    {
+      "split": "val",
+      "label": "sitting",
+      "attempted": 58,
+      "usable": 56,
+      "duplicates_skipped": 0
+    },
+    {
+      "split": "val",
+      "label": "standing",
+      "attempted": 55,
+      "usable": 54,
+      "duplicates_skipped": 0
+    },
+    {
+      "split": "train",
+      "label": "lying",
+      "attempted": 309,
+      "usable": 222,
+      "duplicates_skipped": 0
+    },
+    {
+      "split": "train",
+      "label": "sitting",
+      "attempted": 268,
+      "usable": 249,
+      "duplicates_skipped": 0
+    },
+    {
+      "split": "train",
+      "label": "standing",
+      "attempted": 257,
+      "usable": 249,
+      "duplicates_skipped": 0
+    }
+  ]
+}

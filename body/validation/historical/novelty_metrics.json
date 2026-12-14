@@ -1,0 +1,15 @@
+{
+  "status": "Historical demo only",
+  "aggregate": {
+    "sitting": {
+      "training_rows": 98,
+      "heldout_rows": 293,
+      "heldout_flag_rate": 0.17064846416382254
+    },
+    "standing": {
+      "training_rows": 296,
+      "heldout_rows": 879,
+      "heldout_flag_rate": 0.19795221843003413
+    }
+  }
+}
