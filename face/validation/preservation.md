@@ -1,0 +1,5 @@
+# Face source checkpoint
+
+The organized package contains the advanced viewer, personal matching, temporal networks, Hybrid ARPT and tests. The private flat layout is older. Keep it available for historical hashes. See development.md and studio.md for import paths. Verify the SHA-256 list in artifacts.sha256 against files relative to the private runtime. No weights are distributed. Preserve private reports, environment directories and caches separately.
+
+The standalone starter and its original dependencies are archived in inference/starter. It expects its own local assets and is not the advanced viewer. The design specification and protocol under mathematics are historical proposals. The four preprocessing/historical scripts are preserved for provenance only. They depend on private manifests, can download or write files on import and must not be run without explicit permissions and a separate reviewed plan. No study data or participant lists are included. Benchmarks contain aggregate synthetic trials and timing measurements. No final approval or clinical validation.
