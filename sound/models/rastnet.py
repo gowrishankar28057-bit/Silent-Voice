@@ -72,6 +72,7 @@ class RASTNetInference:
         self.min_quality = min_quality
         self.device = device
         self.available = False
+        self.validation = None
         self.events = EVENTS
         self.model = None
         if checkpoint is not None:
@@ -83,6 +84,7 @@ class RASTNetInference:
                             len(self.events), c.get("kind", "full"))
                 m.load_state_dict(c["state_dict"])
                 self.model = m.to(device).eval()
+                self.validation = c.get("validation")
                 self.available = True
 
     @torch.no_grad()
@@ -100,6 +102,7 @@ class RASTNetInference:
                     "reason": f"insufficient input quality {meanq:.2f}"}
         probs = torch.sigmoid(self.model(xt, qt)).mean(0).tolist()
         return {"status": "available", "attribution": attribution,
+                "validation": self.validation,
                 "scores": {e: round(float(p), 4) for e, p in zip(self.events, probs)}}
 
 

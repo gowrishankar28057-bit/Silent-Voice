@@ -41,7 +41,9 @@ def combine(aligned, fusion_result=None, subject="session-local",
         "fusion_status": fusion["status"],
         "prediction": fusion.get("prediction") if fusion["status"] == "available" else None,
         "fusion_weights": fusion.get("weights"),
-        "note": fusion.get("reason") if fusion["status"] != "available" else None,
+        "note": (fusion.get("reason") if fusion["status"] != "available"
+                 else ("SYNTHETIC-TRAINED fusion, not clinically validated"
+                       if fusion.get("validation") == "synthetic" else None)),
         "provenance": "one camera (face+abdomen), one microphone; common monotonic clock",
     }
 

@@ -77,6 +77,7 @@ class HARMNetInference:
         self.device = device
         self.available = False
         self.target = None
+        self.validation = None
         self.model = None
         if checkpoint is not None:
             c = checkpoint if isinstance(checkpoint, dict) else torch.load(
@@ -86,6 +87,7 @@ class HARMNetInference:
                 m.load_state_dict(c["state_dict"])
                 self.model = m.to(device).eval()
                 self.target = c.get("target")
+                self.validation = c.get("validation")
                 self.available = True
 
     @torch.no_grad()
@@ -102,7 +104,8 @@ class HARMNetInference:
             return {"status": "unavailable", "prediction": None,
                     "reason": f"quality {meanq:.2f}/coverage {coverage:.2f} below gate"}
         prob = float(torch.sigmoid(self.model(xt, qt)).mean())
-        return {"status": "available", "prediction": prob, "target": self.target}
+        return {"status": "available", "prediction": prob, "target": self.target,
+                "validation": self.validation}
 
 
 if __name__ == "__main__":
