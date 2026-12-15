@@ -9,7 +9,8 @@ cross-subject handling is out of scope until a camera supplies identities.
 import time
 from collections import deque
 
-MODALITIES = ("face", "body", "sound")
+MODALITIES = ("face", "body", "sound")                 # live camera+mic session
+MODALITIES_4 = ("face", "body", "sound", "spinal")     # recorded/simulated replay session
 
 
 class Synchronizer:

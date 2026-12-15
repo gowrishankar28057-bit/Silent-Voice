@@ -9,8 +9,14 @@ import time
 SCHEMA_VERSION = "1.0"
 
 
+PROVENANCE = {
+    "live": "one camera (face+abdomen), one microphone; common monotonic clock",
+    "replay": "recorded/simulated replay (incl. NeuroTwin spinal); segregated from live",
+}
+
+
 def combine(aligned, fusion_result=None, subject="session-local",
-            timestamp_utc=None):
+            timestamp_utc=None, session_kind="live"):
     timestamp_utc = timestamp_utc or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     modalities = {}
     any_fresh_available = False
@@ -25,6 +31,7 @@ def combine(aligned, fusion_result=None, subject="session-local",
             "fresh": fresh,
             "stale": info.get("stale", True),
             "age_s": info.get("age_s"),
+            "source": (rec.get("source") if rec else None),
             "quality": (rec.get("quality") if rec else None),
             "prediction": (rec.get("prediction") if rec else None),
         }
@@ -36,6 +43,7 @@ def combine(aligned, fusion_result=None, subject="session-local",
         "modality": "multimodal",
         "timestamp_utc": timestamp_utc,
         "subject": subject,
+        "session_kind": session_kind,          # live | replay (never mixed)
         "status": "available" if any_fresh_available else "unavailable",
         "modalities": modalities,
         "fusion_status": fusion["status"],
@@ -44,7 +52,7 @@ def combine(aligned, fusion_result=None, subject="session-local",
         "note": (fusion.get("reason") if fusion["status"] != "available"
                  else ("SYNTHETIC-TRAINED fusion, not clinically validated"
                        if fusion.get("validation") == "synthetic" else None)),
-        "provenance": "one camera (face+abdomen), one microphone; common monotonic clock",
+        "provenance": PROVENANCE.get(session_kind, PROVENANCE["live"]),
     }
 
 
