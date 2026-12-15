@@ -30,6 +30,7 @@ import numpy as np
 from application.backend.replay import SpinalReplay
 from application.backend.monitor import HealthMonitor, live_monitor_state
 from application.backend import ui
+from application.backend.spinal_compat import is_replay_packet, infer_packet
 from spinal.inference.adapter import spinal_infer, ChannelSchema, MAX_SAMPLES
 
 MAX_BODY = 8 * 1024 * 1024          # 8 MB payload bound
@@ -145,6 +146,14 @@ def make_handler(state):
                 data, err = self._read_json()
                 if err:
                     return self._send({"error": err}, code=400)
+                # Compat: accept Sarvesh's frontend replay packet unchanged.
+                if is_replay_packet(data):
+                    try:
+                        reply = infer_packet(data, checkpoint=state.replay.checkpoint,
+                                             standardizer=state.replay.standardizer)
+                    except ValueError as e:
+                        return self._send({"error": str(e)}, code=400)
+                    return self._send(reply)
                 z = data.get("z")
                 meta = data.get("meta", {})
                 if z is None:
