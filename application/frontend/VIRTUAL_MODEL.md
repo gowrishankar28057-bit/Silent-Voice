@@ -38,6 +38,12 @@ respiration traces alongside changing simulated readings. The ECG and pulse
 traces share the heartbeat clock. These software-generated vital signs are
 display-only and are separate from the NSTF and live inference paths.
 
+The full rehearsal pauses briefly at baseline and stimulus so each inference
+stage is visible. Results plots the center channel from each synthetic packet
+submitted to NSTF, aligned at time zero in simulated µV. Replay character
+varies within the synthetic generator's range. The event ID seeds the window
+for reproducibility. The fallback CNN retains its own separate trace.
+
 ## Signal path and decision
 
 The server creates a 64-sample window in arbitrary units. The stimulus generator
