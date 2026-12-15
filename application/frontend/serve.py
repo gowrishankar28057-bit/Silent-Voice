@@ -1,6 +1,7 @@
-"""Serve NeuroTwin and proxy the local SilentVoice inference state."""
+"""Serve NeuroTwin, its synthetic signal simulator, and the local inference bridge."""
 import argparse
 import json
+import math
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,6 +31,31 @@ def read_state(port):
     return json.dumps(state, allow_nan=False).encode()
 
 
+def simulate_signal(scenario):
+    """Process a deterministic test waveform in arbitrary units."""
+    gain = 4
+    threshold = 0.45
+    raw = []
+    for index in range(64):
+        sample = 0.025 * math.sin(index / 2) + 0.015 * math.sin(index)
+        if scenario == "stimulus":
+            envelope = math.exp(-((index - 32) / 7) ** 2)
+            sample += 0.24 * envelope * math.sin((index - 32) * math.pi / 4)
+        raw.append(sample)
+    amplified = [max(-1, min(1, sample * gain)) for sample in raw]
+    peak = max(map(abs, amplified))
+    return {
+        "source": "synthetic",
+        "scenario": scenario,
+        "input": [round(value, 4) for value in raw],
+        "amplified": [round(value, 4) for value in amplified],
+        "gain": gain,
+        "peak": round(peak, 4),
+        "threshold": threshold,
+        "event_detected": peak >= threshold,
+    }
+
+
 def handler(port):
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
@@ -45,6 +71,26 @@ def handler(port):
                 body = b'{"error":"Local inference service unavailable or invalid"}'
                 status = 503
 
+            self.send_json(status, body)
+
+        def do_POST(self):
+            if self.path != "/api/virtual-signal":
+                return self.send_error(404)
+            if self.headers.get_content_type() != "application/json":
+                return self.send_json(415, b'{"error":"Expected application/json"}')
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 256:
+                    raise ValueError("Invalid request length")
+                data = json.loads(self.rfile.read(length))
+                if not isinstance(data, dict) or data.get("scenario") not in ("baseline", "stimulus"):
+                    raise ValueError("Unknown simulation scenario")
+            except (ValueError, OSError):
+                return self.send_json(400, b'{"error":"Expected baseline or stimulus scenario"}')
+            result = simulate_signal(data["scenario"])
+            self.send_json(200, json.dumps(result).encode())
+
+        def send_json(self, status, body):
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Cache-Control", "no-store")

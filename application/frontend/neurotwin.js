@@ -33,6 +33,8 @@ let connectionController = null;
 let pollTimer = 0;
 let snapshot = null;
 let caregiverAlert = 'baseline';
+let virtualSignal = null;
+let virtualRequest = null;
 let alertSpeech = null;
 
 function svgElement(name, attributes) {
@@ -140,6 +142,7 @@ function reset() {
 function go(index) {
   if (index > 0 && !selected) return;
   if (step === 3 && index !== 3) {
+    cancelVirtualRequest();
     stopAlertSpeech();
     $('voiceStatus').textContent = '';
     stopMedia();
@@ -278,6 +281,7 @@ function renderResults() {
   clone.querySelector('#response').removeAttribute('id');
   clone.querySelector('.hammer-strike')?.remove();
   $('resultAnatomy').replaceChildren(clone);
+  renderVirtualTrace();
   $('alertSummary').hidden = caregiverAlert === 'baseline';
   if (caregiverAlert !== 'baseline') {
     const status = caregiverAlert === 'acknowledged' ? 'Acknowledged' : 'Awaiting acknowledgement';
@@ -394,25 +398,101 @@ function renderCaregiverAlert() {
   $('monitorStatus').textContent = baseline ? 'Baseline' : active ? 'Simulated alert' : 'Acknowledged';
   $('monitorStatus').dataset.tone = baseline ? 'good' : active ? 'alert' : 'neutral';
   $('simulateAlert').hidden = !baseline;
+  $('runBaseline').hidden = !baseline;
+  $('simulateAlert').disabled = Boolean(virtualRequest);
+  $('runBaseline').disabled = Boolean(virtualRequest);
   $('acknowledgeAlert').hidden = !active;
   $('replayAlert').hidden = !active;
 }
 
 function clearCaregiverAlert() {
+  cancelVirtualRequest();
   stopAlertSpeech();
+  virtualSignal = null;
+  $('virtualSignalStatus').textContent = '';
   caregiverAlert = 'baseline';
   $('alertTrigger').textContent = '';
   $('voiceStatus').textContent = '';
   renderCaregiverAlert();
 }
 
-function simulateAlert() {
-  if (step !== 3 || !selected || caregiverAlert !== 'baseline') return;
-  caregiverAlert = 'active';
-  $('alertTrigger').textContent = `${selected.name} · ${selected.segment}`;
+function cancelVirtualRequest() {
+  if (!virtualRequest) return;
+  virtualRequest.abort();
+  virtualRequest = null;
+  $('virtualSignalStatus').textContent = '';
   renderCaregiverAlert();
-  $('acknowledgeAlert').focus();
-  playAlertSpeech();
+}
+
+function describeVirtualSignal(signal) {
+  const scenario = signal.scenario === 'baseline' ? 'Baseline control' : 'Virtual stimulus';
+  const outcome = signal.event_detected ? 'Event detected' : 'No event';
+  return `${outcome} · ${scenario} · ${signal.gain}× gain · Peak ${signal.peak.toFixed(3)} / threshold ${signal.threshold.toFixed(3)} (AU)`;
+}
+
+function renderVirtualTrace() {
+  $('virtualTrace').hidden = !virtualSignal;
+  $('virtualResult').textContent = virtualSignal
+    ? describeVirtualSignal(virtualSignal)
+    : 'Run a virtual signal test to capture a trace.';
+  if (!virtualSignal) return;
+
+  for (const [id, samples] of [['inputTrace', virtualSignal.input], ['amplifiedTrace', virtualSignal.amplified]]) {
+    const points = samples.map((sample, index) => {
+      const x = (320 * index / (samples.length - 1)).toFixed(2);
+      const y = (50 - 44 * sample).toFixed(2);
+      return `${x} ${y}`;
+    });
+    $(id).setAttribute('d', `M${points.join(' L')}`);
+  }
+}
+
+async function runVirtualSignal(scenario) {
+  if (!selected || virtualRequest) return;
+  clearCaregiverAlert();
+  if (step !== 3) go(3);
+
+  const controller = new AbortController();
+  virtualRequest = controller;
+  renderCaregiverAlert();
+  $('virtualSignalStatus').textContent = 'Processing synthetic samples…';
+  try {
+    const response = await fetch('/api/virtual-signal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenario }),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(3000)]),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const signal = await response.json();
+    if (controller.signal.aborted) return;
+    if (signal.source !== 'synthetic' || signal.scenario !== scenario ||
+        typeof signal.event_detected !== 'boolean' ||
+        !Number.isFinite(signal.peak) || !Number.isFinite(signal.threshold) ||
+        ![signal.input, signal.amplified].every(samples =>
+          Array.isArray(samples) && samples.length > 1 && samples.every(Number.isFinite))) {
+      throw new Error('Invalid synthetic signal response');
+    }
+
+    virtualSignal = signal;
+    $('virtualSignalStatus').textContent = describeVirtualSignal(signal);
+    if (signal.event_detected) {
+      caregiverAlert = 'active';
+      $('alertTrigger').textContent = `${selected.name} · ${selected.segment}`;
+      renderCaregiverAlert();
+      $('acknowledgeAlert').focus();
+      playAlertSpeech();
+    }
+  } catch {
+    if (!controller.signal.aborted) {
+      $('virtualSignalStatus').textContent = 'The virtual signal test failed. Restart the frontend server or try again.';
+    }
+  } finally {
+    if (virtualRequest === controller) {
+      virtualRequest = null;
+      renderCaregiverAlert();
+    }
+  }
 }
 
 function acknowledgeAlert() {
@@ -475,13 +555,16 @@ $('nextStim').addEventListener('click', () => go(1));
 $('capture').addEventListener('click', startMedia);
 $('stop').addEventListener('click', stopMedia);
 $('connect').addEventListener('click', toggleConnection);
-$('simulateAlert').addEventListener('click', simulateAlert);
+$('runVirtualSignal').addEventListener('click', () => runVirtualSignal('stimulus'));
+$('simulateAlert').addEventListener('click', () => runVirtualSignal('stimulus'));
+$('runBaseline').addEventListener('click', () => runVirtualSignal('baseline'));
 $('acknowledgeAlert').addEventListener('click', acknowledgeAlert);
 $('replayAlert').addEventListener('click', playAlertSpeech);
 document.querySelectorAll('[data-go]').forEach((button) => {
   button.addEventListener('click', () => go(Number(button.dataset.go)));
 });
 window.addEventListener('pagehide', () => {
+  cancelVirtualRequest();
   stopAlertSpeech();
   stopMedia();
   disconnect();

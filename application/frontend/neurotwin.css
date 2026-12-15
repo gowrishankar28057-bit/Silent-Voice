@@ -173,13 +173,18 @@ video { display: block; object-fit: contain; }
 .result-anatomy .anatomy { height: 100%; max-width: 100%; }
 .signal-preview { background: var(--panel-inset); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 15px; }
 .signal-preview svg { width: 100%; height: 80px; }
-.signal-preview path { stroke: var(--accent); }
+.signal-preview #inputTrace { stroke: #60758b; }
+.signal-preview #amplifiedTrace { stroke: var(--accent); }
+.trace-legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); }
+.trace-legend span::before { content: ""; display: inline-block; width: 12px; height: 2px; margin: 0 5px 3px 0; background: #60758b; }
+.trace-legend span + span::before { background: var(--accent); }
 .signal-preview line { stroke: var(--line); }
 .result-anatomy .active-path { animation: none; stroke-dashoffset: 0; }
 .result-anatomy .target-spine, .result-anatomy .response-label { animation: none; }
 
 .monitor-panel { margin-bottom: 16px; }
 .monitor-panel > p { margin-top: 5px; }
+.virtual-signal-status:not(:empty) { margin-top: 10px; font-size: 13px; }
 .monitor-metrics strong { color: #186440; }
 .monitor-metrics [data-wave="pleth"] { color: #176779; }
 .monitor-metrics [data-wave="resp"] { color: #805c1b; }
