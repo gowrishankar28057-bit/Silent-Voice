@@ -427,7 +427,7 @@ function cancelVirtualRequest() {
 function describeVirtualSignal(signal) {
   const scenario = signal.scenario === 'baseline' ? 'Baseline control' : 'Virtual stimulus';
   const outcome = signal.event_detected ? 'Event detected' : 'No event';
-  return `${outcome} · ${scenario} · ${signal.gain}× gain · Peak ${signal.peak.toFixed(3)} / threshold ${signal.threshold.toFixed(3)} (AU)`;
+  return `${outcome} · ${scenario} · ${signal.gain}× gain · CNN score ${signal.score.toFixed(3)} / cutoff ${signal.cutoff.toFixed(2)}`;
 }
 
 function renderVirtualTrace() {
@@ -468,7 +468,7 @@ async function runVirtualSignal(scenario) {
     if (controller.signal.aborted) return;
     if (signal.source !== 'synthetic' || signal.scenario !== scenario ||
         typeof signal.event_detected !== 'boolean' ||
-        !Number.isFinite(signal.peak) || !Number.isFinite(signal.threshold) ||
+        !Number.isFinite(signal.score) || !Number.isFinite(signal.cutoff) ||
         ![signal.input, signal.amplified].every(samples =>
           Array.isArray(samples) && samples.length > 1 && samples.every(Number.isFinite))) {
       throw new Error('Invalid synthetic signal response');

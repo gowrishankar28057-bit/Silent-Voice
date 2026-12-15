@@ -6,6 +6,11 @@ import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+if __package__:
+    from .virtual_model import WINDOW_SIZE, amplify, burst, load_model, predict
+else:
+    from virtual_model import WINDOW_SIZE, amplify, burst, load_model, predict
+
 ROOT = Path(__file__).resolve().parent
 CHANNELS = ("face", "body", "sound")
 MAX_STATE_BYTES = 256 * 1024
@@ -34,25 +39,27 @@ def read_state(port):
 def simulate_signal(scenario):
     """Process a deterministic test waveform in arbitrary units."""
     gain = 4
-    threshold = 0.45
     raw = []
-    for index in range(64):
+    for index in range(WINDOW_SIZE):
         sample = 0.025 * math.sin(index / 2) + 0.015 * math.sin(index)
         if scenario == "stimulus":
-            envelope = math.exp(-((index - 32) / 7) ** 2)
-            sample += 0.24 * envelope * math.sin((index - 32) * math.pi / 4)
+            sample += burst(index, center=32, amplitude=0.24, width=7, period=8)
         raw.append(sample)
-    amplified = [max(-1, min(1, sample * gain)) for sample in raw]
-    peak = max(map(abs, amplified))
+    amplified = amplify(raw, gain)
+    model = load_model()
+    score = predict(amplified, model)
+    cutoff = model["cutoff"]
     return {
         "source": "synthetic",
         "scenario": scenario,
         "input": [round(value, 4) for value in raw],
         "amplified": [round(value, 4) for value in amplified],
         "gain": gain,
-        "peak": round(peak, 4),
-        "threshold": threshold,
-        "event_detected": peak >= threshold,
+        "peak": round(max(map(abs, amplified)), 4),
+        "model": model["id"],
+        "score": score,
+        "cutoff": cutoff,
+        "event_detected": score >= cutoff,
     }
 
 
@@ -87,8 +94,11 @@ def handler(port):
                     raise ValueError("Unknown simulation scenario")
             except (ValueError, OSError):
                 return self.send_json(400, b'{"error":"Expected baseline or stimulus scenario"}')
-            result = simulate_signal(data["scenario"])
-            self.send_json(200, json.dumps(result).encode())
+            try:
+                result = simulate_signal(data["scenario"])
+            except (OSError, ValueError, KeyError):
+                return self.send_json(503, b'{"error":"Virtual model unavailable"}')
+            self.send_json(200, json.dumps(result, allow_nan=False).encode())
 
         def send_json(self, status, body):
             self.send_response(status)
