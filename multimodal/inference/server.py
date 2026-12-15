@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from multimodal.synchronization.clock import Synchronizer, MODALITIES
 from multimodal.aggregator import combine
 from multimodal.fusion import FusionInference
+from multimodal.features import fusion_inputs, DIMS as FUSION_DIMS
 
 PAGE = """<!doctype html><html><head><meta charset=utf-8><title>SilentVoice Preview</title>
 <style>body{background:#0c1821;color:#edf5f7;font-family:system-ui;margin:0;padding:24px}
@@ -91,32 +92,38 @@ def static_provider():
 
 
 class IntegratedProvider:
-    """Camera owns face+abdomen frames; microphone owns audio. Each capture thread
-    pushes a record to the shared synchronizer; the provider returns the combined
-    record with trained fusion gated unavailable."""
+    """One shared camera feeds BOTH face and body; one microphone feeds sound. Each
+    capture thread pushes a record to the shared synchronizer; the provider assembles
+    real fusion inputs (feats/avail/quality) and returns the combined record with
+    trained fusion gated unavailable unless a reviewed checkpoint is supplied."""
 
     def __init__(self, device=0, task=None, checkpoint=None):
         self.sync = Synchronizer()
         self.device = device
         self.task = task
         self.fusion = FusionInference(checkpoint)
+        self.dims = {m: FUSION_DIMS[m] for m in MODALITIES}   # live triad
         self._stop = threading.Event()
         self._threads = []
 
     def _camera_loop(self):
         import cv2
         from body.live import BodyPipeline
+        from face.inference.pipeline import FacePipeline
         body = BodyPipeline(task_path=self.task)
+        face = FacePipeline()                      # same frames feed the face stream
         cam = cv2.VideoCapture(self.device)
         try:
             while not self._stop.is_set() and cam.isOpened():
                 ok, frame = cam.read()
                 if not ok:
                     break
+                t = time.monotonic()
                 gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-                rec = body.step(frame, gray, time.monotonic())
-                rec.pop("_box", None)
-                self.sync.add("body", rec)
+                brec = body.step(frame, gray, t)
+                brec.pop("_box", None)
+                self.sync.add("body", brec)
+                self.sync.add("face", face.step(frame, t))   # facial stream repaired
         finally:
             cam.release()
 
@@ -142,9 +149,10 @@ class IntegratedProvider:
         self._stop.set()
 
     def __call__(self):
-        cov = self.sync.coverage()
-        fus = self.fusion.predict({}, {}, {}, cov)
-        return combine(self.sync.aligned(), fusion_result=fus)
+        aligned = self.sync.aligned()
+        feats, avail, qual, cov = fusion_inputs(aligned, dims=self.dims)
+        fus = self.fusion.predict(feats, avail, qual, cov)   # real inputs, not {}
+        return combine(aligned, fusion_result=fus)
 
 
 def self_test():
