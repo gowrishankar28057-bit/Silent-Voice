@@ -40,7 +40,9 @@ def observation(timestamp_utc, window_ms, descr, quality, rast_result=None,
         "signal_metadata": {"sample_rate": 16000, "channels": 1,
                             "units": {"amplitude": "normalized [-1,1]"}},
         "error": None,
-        "note": rast.get("reason") if rast.get("status") != "available" else None,
+        "note": (rast.get("reason") if rast.get("status") != "available"
+                 else ("SYNTHETIC-TRAINED model, not clinically validated"
+                       if rast.get("validation") == "synthetic" else None)),
     }
 
 

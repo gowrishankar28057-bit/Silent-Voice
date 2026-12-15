@@ -64,7 +64,9 @@ def observation(timestamp_utc, window_ms, resp, motion, prox, E, M, Q,
         "signal_metadata": {"region": "abdomen", "units": {"flow": "px/frame"},
                             "normalization": "torso-scale"},
         "error": None if features_available else "insufficient abdominal tracking",
-        "note": pred.get("reason") if pred.get("status") != "available" else None,
+        "note": (pred.get("reason") if pred.get("status") != "available"
+                 else ("SYNTHETIC-TRAINED model, not clinically validated"
+                       if pred.get("validation") == "synthetic" else None)),
     }
 
 

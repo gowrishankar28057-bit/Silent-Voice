@@ -18,7 +18,7 @@ from body.roi import abdominal_roi, normalize_point
 from body.flow import FarnebackFlow, reference_subtract, signed_expansion, SignedMotion
 from body.respiratory import estimate, RespiratoryEstimate
 from body.proximity import ProximityTracker
-from body.record import observation
+from body.record import observation, feature_row
 from body.harmnet import HARMNetInference
 
 WRISTS = (15, 16)
@@ -52,6 +52,7 @@ class BodyPipeline:
         self.harm = HARMNetInference(checkpoint)
         self.buf = deque()
         self.graph = deque(maxlen=240)
+        self.feat_window = deque(maxlen=20)
         self._pose_fn = pose_fn
         self._task_path = task_path
         self._landmarker = None
@@ -82,7 +83,7 @@ class BodyPipeline:
             self.buf.popleft()
 
     def _unavailable(self, t, Q):
-        self.flow.reset(); self.motion.reset(); self.prox.reset(); self.buf.clear()
+        self.flow.reset(); self.motion.reset(); self.prox.reset(); self.buf.clear(); self.feat_window.clear()
         return self._emit(t, None, 0.0, 0.0, Q,
                           {"D": 0., "V": 0., "A": 0., "status": "reset"},
                           {"status": "unavailable", "proximity": None},
@@ -110,13 +111,19 @@ class BodyPipeline:
         resp = estimate([b[0] for b in self.buf], [b[1] for b in self.buf])
         wr = [normalize_point(lm[i, :2] * [w, h], geo) for i in WRISTS if lm[i, 3] >= 0.55]
         prox = self.prox.update(wr, geo.get("abdomen_norm"), t)
+        row = feature_row(resp, motion, prox, E, M, Q)
+        self.feat_window.append(row)
+        harm = None
+        if self.harm.available and len(self.feat_window) == self.feat_window.maxlen:
+            win = np.asarray(self.feat_window, np.float32)
+            harm = self.harm.predict(win, q=win[:, 9])
         self.graph.append(motion["D"])
-        return self._emit(t, box, E, M, Q, motion, prox, resp)
+        return self._emit(t, box, E, M, Q, motion, prox, resp, harm)
 
-    def _emit(self, t, box, E, M, Q, motion, prox, resp):
+    def _emit(self, t, box, E, M, Q, motion, prox, resp, harm=None):
         rec = observation(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                           RESP_WINDOW_S * 1000, resp, motion, prox, E, M, Q,
-                          harmnet_result=None)
+                          harmnet_result=harm)
         rec["_box"] = box
         return rec
 
@@ -127,10 +134,12 @@ def _draw(frame, rec, cv2, fps, ms):
         cv2.rectangle(frame, box[:2], box[2:], (120, 220, 160), 2)
     f = rec["features"] or {}
     bpm = f.get("breaths_per_min")
+    pred = rec.get("prediction")
+    harm_txt = "HARM-Net: unavailable (untrained)" if not pred else f"HARM-Net (synthetic): {pred['value']:.2f}"
     lines = ["BODY PREVIEW (research) | Q to quit",
              f"status {rec['status']} | quality {rec['quality']:.2f} | {fps:.1f} FPS {ms:.0f} ms",
              f"breaths/min {bpm if bpm is not None else '--'} | expansion E {f.get('signed_expansion_E','--')}",
-             f"hand-abdomen G {f.get('hand_abdomen_proximity_G','--')} | HARM-Net: unavailable (untrained)"]
+             f"hand-abdomen G {f.get('hand_abdomen_proximity_G','--')} | {harm_txt}"]
     for i, s in enumerate(lines):
         cv2.putText(frame, s, (8, 24 + 24 * i), cv2.FONT_HERSHEY_SIMPLEX, .52, (0, 255, 255), 2)
     return frame

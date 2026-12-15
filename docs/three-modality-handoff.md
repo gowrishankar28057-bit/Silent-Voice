@@ -35,6 +35,28 @@ Untrained outputs render as **"unavailable"**, never as a random prediction.
 - Sound F0 recovers **200 Hz** from a synthetic tone; Log-Mel = 64 bands.
 - Fusion weights sum to 1; all-unavailable is divide-by-zero safe; loopback server serves `/state` + dashboard.
 
+## Synthetic training (NOT clinical)
+
+To exercise the full train → infer path, each model was trained on a **clearly
+labeled synthetic** dataset with **participant-disjoint** splits. These are
+simulated numbers, not validation on real people; every checkpoint and live
+output is tagged **"synthetic-trained — not clinically validated,"** and weights
+are gitignored (never pushed).
+
+| Model | Synthetic result |
+|---|---|
+| Face ARPT (synthetic AU) | Hybrid MAE ≈ 0.65–0.80, blend ≈ 0.63–0.73 across seeds 311/419/521 (matches historical) |
+| Body HARM-Net | motion-event test **F1 = 1.0** (task separable by construction) |
+| Sound RAST-Net | event **top-1 = 0.94** (macro-F1 0.34 at an untuned 0.5 threshold) |
+| Fusion | **all-3 acc 0.77 > best single modality 0.71**; uni/two/three-modal compared on the same held-out subjects |
+
+Train commands: `python -P -B -m body.train` · `-m sound.train` ·
+`-m multimodal.train` · `-m face.train --device cuda --batch 32`.
+
+**Not a substitute for real data.** Real, authorized, label-matched datasets are
+still required before any claim about real people; synthetic results must never
+be reported as clinical validation.
+
 ## Limits / not done
 
 - No real-person or clinical validation; no induced pain; no trained Body/Sound/Fusion scores.

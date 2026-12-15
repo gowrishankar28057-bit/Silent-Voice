@@ -50,6 +50,7 @@ class FusionInference:
         self.min_coverage = min_coverage
         self.device = device
         self.available = False
+        self.validation = None
         self.model = None
         if checkpoint is not None:
             c = checkpoint if isinstance(checkpoint, dict) else torch.load(
@@ -58,6 +59,7 @@ class FusionInference:
                 m = ReliabilityFusion(c.get("dims"), c.get("shared", 32), c.get("n_out", 1))
                 m.load_state_dict(c["state_dict"])
                 self.model = m.to(device).eval()
+                self.validation = c.get("validation")
                 self.available = True
 
     @torch.no_grad()
@@ -65,6 +67,9 @@ class FusionInference:
         if not self.available:
             return {"status": "unavailable", "prediction": None, "weights": None,
                     "reason": "no synchronized paired labels; trained fusion unavailable"}
+        if not feats:
+            return {"status": "unavailable", "prediction": None, "weights": None,
+                    "reason": "no aligned modality features to fuse"}
         if coverage < self.min_coverage:
             return {"status": "unavailable", "prediction": None, "weights": None,
                     "reason": f"coverage {coverage:.2f} below gate"}
@@ -72,6 +77,7 @@ class FusionInference:
             return {k: torch.as_tensor(v, dtype=torch.float32, device=self.device) for k, v in d.items()}
         Y, alpha = self.model(t(feats), t(avail), t(qual))
         return {"status": "available", "prediction": float(torch.sigmoid(Y).mean()),
+                "validation": self.validation,
                 "weights": {m: round(float(a.mean()), 4) for m, a in alpha.items()}}
 
 
