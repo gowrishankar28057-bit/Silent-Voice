@@ -19,7 +19,7 @@
 ---
 
 
-> **Development status — Folder structure only.** The full-scale project directory layout has been arranged. Source code, model training and system integration are under development. No runnable application or trained models are published in this scaffold.
+> **Development status — Local research prototype.** The four observation pipelines (Face, Body, Sound, Spinal/NSTF-Net), reliability-aware fusion and a loopback test application now run locally on this branch. Learned clinical outputs are gated `unavailable` unless a reviewed checkpoint is present; any trained demonstration uses clearly-labelled **synthetic** data only. No trained clinical models, weights, datasets or credentials are published (they stay local per `.gitignore`). This is **not** a validated medical device. See the [four-modality build handoff](docs/four-modality-handoff.md) for verified status, tests and launch commands.
 
 ## About SilentVoice
 
@@ -296,9 +296,23 @@ SilentVoice aims to support earlier recognition of distress, more informed careg
 
 ## Engineering Documentation
 
-[Software architecture and directory guide](docs/code-architecture.md) · [Data contracts](docs/data-contract.md) · [Validation principles](docs/validation.md)
+[Four-modality build handoff](docs/four-modality-handoff.md) · [Three-modality handoff](docs/three-modality-handoff.md) · [Software architecture and directory guide](docs/code-architecture.md) · [Data contracts](docs/data-contract.md) · [Validation principles](docs/validation.md)
 
-The public source layout is a scaffold for the proposed project. It does not contain a runnable application or proprietary research implementation.
+### Running the local research prototype
+
+The source is organised into flat modality packages (`face/`, `body/`, `sound/`, `spinal/`, `multimodal/`) and a loopback `application/`. Python needs `numpy` + `torch`; set `PYTHONPATH` to the repo root.
+
+```
+# Local test application — two separated modes on 127.0.0.1 (no Flask)
+python -P -B -m application.backend.run --host 127.0.0.1 --port 8000
+#   /live    A. live camera + microphone check (face · body · sound)
+#   /replay  B. NeuroTwin spinal replay (virtual hammer → amplifier/ADC → NSTF-Net → demo monitor)
+
+python -P -B -m application.backend.run --self-test   # headless end-to-end check
+./application/backend/run.ps1                          # PowerShell launcher
+```
+
+**Normal = no active alert, not pain-free.** Missing evidence is reported as `unavailable`, never as a negative finding. The camera/microphone are never exposed to the network; optional voice notification is off by default with a local fallback. Weights, datasets, recordings and credentials remain local and are never pushed.
 
 ## Team
 
