@@ -14,16 +14,29 @@ py -3.14 application/frontend/run_neurotwin.py
 ```
 
 The launcher creates the local synthetic checkpoint on the first run if
-needed, starts both loopback services, verifies quiet baseline and positive
-stimulus through the frontend bridge, and opens the browser. It expects ports
-5173 and 8001 to be free. Ctrl+C stops the processes started by this launcher.
-The optional live backend retains its own port 8000.
+needed, starts the frontend and NSTF services, verifies baseline and stimulus
+through the frontend bridge, and opens the landing page. It expects ports 5173
+and 8001 to be free. It starts the repository's device-free multimodal backend
+preview on port 8000, or reuses an existing local backend on that port. Ctrl+C
+stops the processes started by this launcher.
 
-After a hammer strike, choose **Processing → Run full rehearsal**. The monitor
+**Open live workspace** shows the backend connection and the availability of
+each modality. Preview mode verifies the connection and returns no device data.
+For an already-running research backend, select `--live-backend external`.
+To explicitly launch the existing device provider instead, use
+`--live-backend devices --pose-task <path-to-pose-landmarker.task>` with its
+camera and audio dependencies installed. The current provider feeds Body and
+Sound. Live Face and trained fusion need a compatible provider and checkpoints.
+Browser media preview is separate from server-side inference.
+
+Choose **Start spinal rehearsal**, strike a region, then choose **Processing → Run full rehearsal**. The monitor
 checks the baseline first and then runs the stimulus. If the baseline returns
 an event, or if either stage cannot produce a decision from the same model,
 the rehearsal stops without issuing a caregiver alert. Results preserves both
-scores for a completed run. The alert and all scores remain synthetic.
+scores for a completed run. The virtual monitor generates ECG, pleth and
+respiration traces alongside changing simulated readings. The ECG and pulse
+traces share the heartbeat clock. These software-generated vital signs are
+display-only and are separate from the NSTF and live inference paths.
 
 ## Signal path and decision
 

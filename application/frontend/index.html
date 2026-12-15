@@ -7,22 +7,43 @@
   <title>NeuroTwin · SilentVoice</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fa8858'/%3E%3Cpath d='M16 5V27M16 10L8 7M16 14L24 9M16 18L8 22M16 22L24 25' stroke='%2316100d' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="neurotwin.css">
-  <script src="neurotwin.js" defer></script>
+  <script type="module" src="neurotwin.js"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <div class="brand">
+      <a class="brand" href="/" aria-label="NeuroTwin home">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
           <path d="M16 5V27M16 10L8 7M16 14L24 9M16 18L8 22M16 22L24 25"/>
         </svg>
         <div><h1>NeuroTwin</h1><span>SilentVoice · Team Mute Code</span></div>
-      </div>
+      </a>
       <nav aria-label="Demonstration stages"></nav>
     </div>
   </header>
   <main>
-    <section id="stim">
+    <section id="home" class="home-layout" aria-labelledby="homeTitle">
+      <div class="home-intro">
+        <div class="tag">SilentVoice research prototype</div>
+        <h2 id="homeTitle">Neural replay and live observations</h2>
+        <p>Trace a virtual stimulus from the digital twin to the NSTF model, or open the local research feed.</p>
+        <div class="home-options">
+          <div>
+            <button class="primary" data-go="0">Start spinal rehearsal →</button>
+            <small>Interactive hammer, synthetic vitals and caregiver alert.</small>
+          </div>
+          <div>
+            <button id="openLiveHome">Open live workspace →</button>
+            <small>Local camera preview and separate backend model status.</small>
+          </div>
+        </div>
+      </div>
+      <div class="home-art">
+        <img src="assets/neurotwin.webp" alt="Translucent digital twin showing the nervous system" width="340" height="510">
+        <small>Illustrative nervous system</small>
+      </div>
+    </section>
+    <section id="stim" hidden>
       <div class="page-heading">
         <div class="tag">Virtual examination</div>
         <h2>Neural stimulation</h2>
@@ -76,9 +97,9 @@
     <button class="primary" id="runRehearsal">Run full rehearsal →</button></div></section>
     <section id="assessment" hidden>
       <div class="page-heading">
-        <div class="tag">Multimodal observation</div>
-        <h2>Live assessment</h2>
-        <p>Run a virtual signal test or connect to local inference.</p>
+        <div class="tag" id="assessmentTag">Synthetic spinal replay</div>
+        <h2 id="assessmentTitle">Virtual assessment</h2>
+        <p id="assessmentDescription">Review synthetic signals and the NSTF replay decision.</p>
       </div>
 
       <section class="panel monitor-panel" id="patientMonitor" aria-labelledby="monitorTitle">
@@ -86,18 +107,18 @@
           <h3 id="monitorTitle">Virtual patient monitor</h3>
           <span id="monitorStatus" class="status" data-tone="good" role="status">Baseline</span>
         </div>
-        <p>Synthetic waveforms and vital signs</p>
+        <p class="simulation-note">SIMULATED VITALS <span>Software-generated feed · No patient device connected</span></p>
         <div class="monitor-layout">
           <canvas id="monitor" aria-label="Animated synthetic ECG, pulse oximetry, and respiration waveforms"></canvas>
           <div class="monitor-metrics">
-            <div><small>ECG</small><strong>78</strong><small>bpm</small></div>
-            <div><small>SpO₂</small><strong data-wave="pleth">98</strong><small>%</small></div>
-            <div><small>Respiration</small><strong data-wave="resp">16</strong><small>/min</small></div>
+            <div><small>ECG</small><strong id="vitalPulse">—</strong><small>bpm</small></div>
+            <div><small>SpO₂</small><strong id="vitalSpo2" data-wave="pleth">—</strong><small>%</small></div>
+            <div><small>Respiration</small><strong id="vitalRespiration" data-wave="resp">—</strong><small>/min</small></div>
           </div>
         </div>
         <div class="monitor-footer">
-          <div><small>Blood pressure</small><strong>118/76 mmHg</strong></div>
-          <div><small>Temperature</small><strong>36.8 °C</strong></div>
+          <div><small>Blood pressure</small><strong><span id="vitalPressure">—</span> mmHg</strong></div>
+          <div><small>Temperature</small><strong><span id="vitalTemperature">—</span> °C</strong></div>
         </div>
         <div class="toolbar">
           <button id="runBaseline">Run baseline control</button>
@@ -120,7 +141,7 @@
           <small id="voiceStatus" role="status"></small>
         </div>
       </section>
-      <div class="layout assessment-layout">
+      <div class="layout assessment-layout" id="liveWorkspace" hidden>
         <div class="panel preview-panel">
           <h3>Local media preview</h3>
           <div class="video-frame">
@@ -139,17 +160,26 @@
         <div class="panel connection-panel">
           <div class="panel-heading"><h3>Inference connection</h3><span class="status" id="connectionBadge" data-tone="neutral">Disconnected</span></div>
           <p id="connection" role="status">Connect here when the optional live multimodal service is running.</p>
+          <span class="status source-label" id="backendSource" hidden></span>
           <button id="connect">Connect to local inference</button>
           <div id="liveModels" class="model-list"></div>
           <div id="liveFusion" class="fusion-summary"></div>
           <small id="backendTime"></small>
         </div>
       </div>
-      <div class="actions"><button data-go="2">Back</button><button class="primary" data-go="4">View assessment summary →</button></div>
+      <div class="actions" id="virtualAssessmentActions">
+        <button data-go="2">Back</button>
+        <button id="openLiveFromReplay">Open live workspace</button>
+        <button class="primary" data-go="4">View assessment summary →</button>
+      </div>
+      <div class="actions" id="liveAssessmentActions" hidden>
+        <button data-go="-1">Home</button>
+        <button data-go="3" id="returnToReplay">Return to virtual assessment</button>
+      </div>
     </section>
 <section id="results" hidden>
   <div class="tag">Assessment summary</div><h2>Assessment results</h2>
-  <div class="layout"><div class="panel"><h3>Digital twin mapping</h3><div id="resultAnatomy" class="result-anatomy"></div><div class="metric"><small>Selected region</small><strong id="resultRegion">—</strong></div><div class="metric"><small>Illustrative neural association</small><strong id="resultSegment">—</strong></div><p>Illustrative mapping from the virtual examination.</p></div><div class="panel"><h3>Multimodal model outputs</h3><div id="resultFusion" class="fusion-summary"></div><div class="signal-preview">
+  <div class="layout"><div class="panel"><h3>Digital twin mapping</h3><div id="resultAnatomy" class="result-anatomy"></div><div class="metric"><small>Selected region</small><strong id="resultRegion">—</strong></div><div class="metric"><small>Illustrative neural association</small><strong id="resultSegment">—</strong></div><p>Illustrative mapping from the virtual examination.</p></div><div class="panel"><div class="signal-preview">
       <h3>Virtual signal trace</h3>
       <p id="virtualResult">Run a virtual signal test to capture a trace.</p>
       <p id="spinalHandoffResult" class="virtual-signal-status"></p>
@@ -162,7 +192,13 @@
         </svg>
         <div class="trace-legend"><span>Input</span><span>Amplified</span></div>
       </div>
-    </div><h3>Multimodal analysis</h3><div id="finalModels" class="model-list"></div><p id="resultNote">No inference snapshot captured.</p><small id="snapshotTime"></small>
+    </div>
+      <section id="liveResult" hidden>
+        <h3>Local backend snapshot</h3>
+        <div id="resultFusion" class="fusion-summary"></div>
+        <div id="finalModels" class="model-list"></div>
+        <p id="resultNote"></p><small id="snapshotTime"></small>
+      </section>
     <div class="alert-summary" id="alertSummary" hidden>
       <h4>Simulated caregiver alert</h4>
       <p id="alertSummaryState"></p>

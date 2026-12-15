@@ -1,3 +1,5 @@
+import { createVirtualMonitor } from './virtual_monitor.js';
+
 const $ = (id) => document.getElementById(id);
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const stageIds = ['stim', 'acquisition', 'processing', 'assessment', 'results'];
@@ -22,10 +24,14 @@ const landmarks = [
   },
 ];
 
-let step = 0;
+let step = -1;
+let liveWorkspace = false;
 let selected = null;
 let armed = false;
 let monitorFrame = 0;
+let monitorTime = null;
+let monitorReadTime = -Infinity;
+const virtualMonitor = createVirtualMonitor();
 let mediaStream = null;
 let pendingMedia = false;
 let mediaGeneration = 0;
@@ -142,9 +148,9 @@ function reset() {
   go(0);
 }
 
-function go(index) {
-  if (index > 0 && !selected) return;
-  if (step === 3 && index !== 3) {
+function go(index, { live = false } = {}) {
+  if (index > 0 && !selected && !live) return;
+  if (step === 3 && (index !== 3 || liveWorkspace !== live)) {
     cancelVirtualRequest();
     stopAlertSpeech();
     $('voiceStatus').textContent = '';
@@ -152,13 +158,28 @@ function go(index) {
     disconnect();
   }
   step = index;
+  liveWorkspace = index === 3 && live;
+  $('home').hidden = index !== -1;
+  $('patientMonitor').hidden = liveWorkspace;
+  $('liveWorkspace').hidden = !liveWorkspace;
+  $('virtualAssessmentActions').hidden = liveWorkspace;
+  $('liveAssessmentActions').hidden = !liveWorkspace;
+  $('returnToReplay').hidden = !selected;
+  $('assessmentTag').textContent = liveWorkspace ? 'Local research feed' : 'Synthetic spinal replay';
+  $('assessmentTitle').textContent = liveWorkspace ? 'Live observations' : 'Virtual assessment';
+  $('assessmentDescription').textContent = liveWorkspace
+    ? 'Inspect camera and microphone preview or connect to the local model service.'
+    : 'Review synthetic signals and the NSTF replay decision.';
   stageIds.forEach((id, current) => { $(id).hidden = index !== current; });
   updateNavigation();
   if (index === 4) renderResults();
-  if (index === 3 && !monitorFrame) monitorFrame = requestAnimationFrame(drawMonitor);
-  if (index !== 3 && monitorFrame) {
+  const showMonitor = index === 3 && !liveWorkspace;
+  if (showMonitor && !monitorFrame) monitorFrame = requestAnimationFrame(drawMonitor);
+  if (!showMonitor && monitorFrame) {
     cancelAnimationFrame(monitorFrame);
     monitorFrame = 0;
+    monitorTime = null;
+    monitorReadTime = -Infinity;
   }
   window.scrollTo(0, 0);
 }
@@ -274,6 +295,7 @@ function renderFusion(id, state) {
 function renderResults() {
   $('resultRegion').textContent = selected.name;
   $('resultSegment').textContent = selected.segment;
+  $('liveResult').hidden = !snapshot;
   renderModels('finalModels', snapshot);
   renderFusion('resultFusion', snapshot);
   $('resultNote').textContent = snapshot?.note ||
@@ -306,6 +328,7 @@ function disconnect() {
   refreshMediaButtons();
   $('connect').textContent = 'Connect to local inference';
   $('backendTime').textContent = '';
+  $('backendSource').hidden = true;
   setConnection('Disconnected', 'neutral', 'Connect here when the optional live multimodal service is running.');
   renderModels('liveModels', null);
   renderFusion('liveFusion', null);
@@ -327,7 +350,14 @@ async function poll(controller, failures = 0) {
     if (controller.signal.aborted) return;
     failures = 0;
     snapshot = state;
-    setConnection('Connected', 'good', state.note || 'Receiving local multimodal observations.');
+    const source = response.headers.get('X-NeuroTwin-Live-Source');
+    const modeLabel = source === 'preview' ? 'Backend preview · no device data' :
+      source === 'devices' ? 'Local device backend' : 'External local backend';
+    $('backendSource').hidden = false;
+    $('backendSource').textContent = modeLabel;
+    const message = source === 'preview' ? 'Backend connection verified. Start device mode for live inputs.' :
+      state.note || 'Receiving local multimodal observations.';
+    setConnection('Connected', 'good', message);
     $('backendTime').textContent = `Backend timestamp · ${state.timestamp_utc}`;
     renderModels('liveModels', state);
     renderFusion('liveFusion', state);
@@ -337,6 +367,7 @@ async function poll(controller, failures = 0) {
     snapshot = null;
     setConnection('Unavailable', 'warn', `${problem} Virtual replay is still available. Retrying…`);
     $('backendTime').textContent = '';
+    $('backendSource').hidden = true;
     renderModels('liveModels', null);
     renderFusion('liveFusion', null);
   }
@@ -622,47 +653,19 @@ function acknowledgeAlert() {
 }
 
 function drawMonitor(time) {
-  const canvas = $('monitor');
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
-  const density = window.devicePixelRatio || 1;
-  const pixelWidth = Math.round(width * density);
-  const pixelHeight = Math.round(height * density);
-  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-    canvas.width = pixelWidth;
-    canvas.height = pixelHeight;
+  const seconds = monitorTime === null ? 0 : (time - monitorTime) / 1000;
+  monitorTime = time;
+  virtualMonitor.advance(seconds);
+  virtualMonitor.draw($('monitor'));
+  if (time - monitorReadTime >= 1000) {
+    monitorReadTime = time;
+    const readings = virtualMonitor.readings();
+    $('vitalPulse').textContent = readings.pulse;
+    $('vitalSpo2').textContent = readings.spo2;
+    $('vitalRespiration').textContent = readings.respiration;
+    $('vitalPressure').textContent = readings.pressure;
+    $('vitalTemperature').textContent = readings.temperature;
   }
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(density, 0, 0, density, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  const g = (phase, center, spread) => Math.exp(-(((phase - center) / spread) ** 2));
-  const waves = [
-    ['ECG', '#75e58b', 769, (p) => -4*g(p,.17,.045) + 6*g(p,.36,.025) - 25*g(p,.40,.017) + 9*g(p,.44,.025) - 7*g(p,.65,.075)],
-    ['PLETH', '#69dbe7', 769, (p) => -14*Math.max(0, Math.sin(p*Math.PI))**3 + 3*g(p,.76,.07)],
-    ['RESP', '#e4d36b', 3750, (p) => 12*Math.sin(p*2*Math.PI)],
-  ];
-  waves.forEach(([label, color, period, value], index) => {
-    const top = index * height / 3;
-    ctx.strokeStyle = '#29272c';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, top);
-    ctx.lineTo(width, top);
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = '11px monospace';
-    ctx.fillText(label, 10, top + 15);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    for (let x = 0; x < width; x++) {
-      const phase = ((x * 8 - time) % period + period) % period / period;
-      const y = top + 44 + value(phase);
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  });
   monitorFrame = requestAnimationFrame(drawMonitor);
 }
 
@@ -673,6 +676,12 @@ $('nextStim').addEventListener('click', () => go(1));
 $('capture').addEventListener('click', startMedia);
 $('stop').addEventListener('click', stopMedia);
 $('connect').addEventListener('click', toggleConnection);
+for (const id of ['openLiveHome', 'openLiveFromReplay']) {
+  $(id).addEventListener('click', () => {
+    go(3, { live: true });
+    if (!connectionController) toggleConnection();
+  });
+}
 $('runVirtualSignal').addEventListener('click', () => runVirtualSignal('stimulus'));
 $('runRehearsal').addEventListener('click', () => runVirtualSignal('stimulus', true));
 $('simulateAlert').addEventListener('click', () => runVirtualSignal('stimulus'));
@@ -690,4 +699,4 @@ window.addEventListener('pagehide', () => {
 });
 renderModels('liveModels', null);
 renderFusion('liveFusion', null);
-go(0);
+go(new URLSearchParams(window.location.search).get('view') === 'replay' ? 0 : -1);

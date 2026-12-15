@@ -67,7 +67,7 @@ def simulate_signal(scenario):
     }
 
 
-def handler(port, spinal_port=None):
+def handler(port, spinal_port=None, live_source="external"):
     replay_port = port if spinal_port is None else spinal_port
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
@@ -83,7 +83,7 @@ def handler(port, spinal_port=None):
             except (ValueError, TypeError):
                 error = f"Live multimodal service at 127.0.0.1:{port} returned invalid state."
             else:
-                return self.send_json(200, body)
+                return self.send_json(200, body, live_source=live_source)
             self.send_json(503, json.dumps({"error": error}).encode())
 
         def do_POST(self):
@@ -108,11 +108,13 @@ def handler(port, spinal_port=None):
                 return self.send_json(503, b'{"error":"Virtual model unavailable"}')
             self.send_json(200, json.dumps(result, allow_nan=False).encode())
 
-        def send_json(self, status, body):
+        def send_json(self, status, body, live_source=None):
             try:
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Cache-Control", "no-store")
+                if live_source:
+                    self.send_header("X-NeuroTwin-Live-Source", live_source)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -128,7 +130,8 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=5173)
     parser.add_argument("--backend-port", type=int, default=8000)
     parser.add_argument("--spinal-port", type=int, help="Optional standalone NSTF replay service port")
+    parser.add_argument("--live-source", choices=("external", "preview", "devices"), default="external")
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.backend_port, args.spinal_port)) as server:
+    with ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.backend_port, args.spinal_port, args.live_source)) as server:
         print(f"NeuroTwin: http://127.0.0.1:{args.port}", flush=True)
         server.serve_forever()
