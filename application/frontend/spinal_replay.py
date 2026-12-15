@@ -2,6 +2,7 @@
 
 import json
 import math
+import random
 import urllib.error
 import urllib.request
 import uuid
@@ -18,21 +19,30 @@ SCHEMA = "neurotwin.spinal.replay.v1"
 MAX_REPLY_BYTES = 16 * 1024
 
 
-def make_packet(scenario):
-    """Generate channel-ordered, simulated µV values without using patient data."""
+def make_packet(scenario, event_id=None):
+    """Generate a reproducible synthetic replay window from its event ID."""
+    event_id = event_id or uuid.uuid4().hex
+    rng = random.Random(int(event_id, 16))
+    background_phase = rng.uniform(-math.pi, math.pi)
+    onset = rng.uniform(229, 241)
+    amplitude = rng.uniform(7, 9.4)
+    width = rng.uniform(26, 34)
+    period = rng.uniform(16.5, 19.5)
+    burst_phase = rng.uniform(-math.pi, math.pi)
     tensor = []
     for channel in range(len(CHANNELS)):
         trace = []
         for index in range(SAMPLES):
-            value = 0.9 * math.sin(index / 13 + channel / 5)
+            value = 0.9 * math.sin(index / 13 + channel / 5 + background_phase)
             value += 0.35 * math.sin(index / 3.1 + channel / 7)
+            value += rng.uniform(-0.22, 0.22)
             if scenario == "stimulus":
-                value += burst(index, 235 + channel / 2, 8 + channel / 8, 30, 18)
+                value += burst(index, onset + channel / 2, amplitude + channel / 8, width, period, burst_phase)
             trace.append(round(value, 5))
         tensor.append(trace)
     return {
         "schema_version": SCHEMA,
-        "event_id": uuid.uuid4().hex,
+        "event_id": event_id,
         "source": "synthetic",
         "scenario": scenario,
         "signal_stage": "simulated_calibrated",
@@ -97,6 +107,13 @@ def submit_replay(port, scenario):
         "units": packet["units"],
         "status": "unavailable",
         "score": None,
+    }
+    # Use the actual center channel from the packet passed to NSTF.
+    channel_index = len(CHANNELS) // 2
+    result["trace"] = {
+        "channel": packet["channels"][channel_index],
+        "samples": packet["tensor"][0][channel_index],
+        "window_start_ms": packet["window_start_ms"],
     }
     try:
         with urllib.request.urlopen(request, timeout=1.5) as response:

@@ -42,6 +42,8 @@ let caregiverAlert = 'baseline';
 let replayWithheld = false;
 let virtualSignal = null;
 let spinalHandoff = '';
+const nstfTraces = new Map();
+const evidenceNodes = { baseline: 'baselineEvidence', stimulus: 'stimulusEvidence' };
 let rehearsalStatus = '';
 let virtualRequest = null;
 let alertSpeech = null;
@@ -456,6 +458,10 @@ function clearCaregiverAlert() {
   cancelVirtualRequest();
   stopAlertSpeech();
   virtualSignal = null;
+  nstfTraces.clear();
+  $('replayPhase').textContent = 'Awaiting run';
+  $('baselineEvidence').textContent = 'Pending';
+  $('stimulusEvidence').textContent = 'Pending';
   setSpinalHandoff('');
   setRehearsalStatus('');
   $('virtualSignalStatus').textContent = '';
@@ -475,6 +481,7 @@ function cancelVirtualRequest() {
     setSpinalHandoff('Synthetic spinal replay · Inference check interrupted');
   }
   if (!virtualSignal) $('virtualSignalStatus').textContent = '';
+  $('replayPhase').textContent = 'Interrupted';
   if (rehearsalStatus && !rehearsalStatus.startsWith('Rehearsal complete')) {
     setRehearsalStatus('Rehearsal interrupted.');
   }
@@ -487,15 +494,42 @@ function describeVirtualSignal(signal) {
   return `Demo CNN trace · ${outcome} · ${scenario} · ${signal.gain}× gain · Score ${signal.score.toFixed(3)} / cutoff ${signal.cutoff.toFixed(2)}`;
 }
 
+function renderNstfTrace() {
+  const baseline = nstfTraces.get('baseline');
+  const stimulus = nstfTraces.get('stimulus');
+  const trace = stimulus || baseline;
+  $('nstfTrace').hidden = !trace;
+  if (!trace) return false;
+  const traces = [baseline, stimulus].filter(Boolean);
+  const scale = Math.max(1, Math.ceil(Math.max(...traces.flatMap(
+    ({ samples }) => samples.map(Math.abs),
+  ))));
+  $('nstfTraceLabel').textContent = `${trace.channel} · Synthetic NSTF input · 1,000 Hz · µV`;
+  $('nstfOnsetLabel').textContent = stimulus ? 'Stimulus onset' : 'Reference onset';
+  $('nstfTraceHigh').textContent = `+${scale}`;
+  $('nstfTraceLow').textContent = `−${scale}`;
+  for (const [series, name] of [[baseline, 'Baseline'], [stimulus, 'Stimulus']]) {
+    const points = series?.samples.map((sample, index) => {
+      const x = 38 + 362 * index / 500;
+      const y = 74 - 54 * sample / scale;
+      return `${x.toFixed(2)} ${y.toFixed(2)}`;
+    });
+    $(`nstf${name}Path`).setAttribute('d', points ? `M${points.join(' L')}` : '');
+    $(`nstf${name}Legend`).hidden = !series;
+  }
+  return true;
+}
+
 function renderVirtualTrace() {
-  $('virtualTrace').hidden = !virtualSignal;
+  const hasNstfTrace = renderNstfTrace();
+  $('virtualTrace').hidden = !virtualSignal || hasNstfTrace;
   $('spinalHandoffResult').textContent = spinalHandoff;
   $('rehearsalResult').textContent = rehearsalStatus;
   $('rehearsalResult').hidden = !rehearsalStatus;
-  $('virtualResult').textContent = virtualSignal
-    ? describeVirtualSignal(virtualSignal)
-    : 'Run a virtual signal test to capture a trace.';
-  if (!virtualSignal) return;
+  $('virtualResult').textContent = hasNstfTrace
+    ? 'One channel from the 37-channel window submitted to NSTF.'
+    : virtualSignal ? describeVirtualSignal(virtualSignal) : 'Run a virtual signal test to capture a trace.';
+  if (!virtualSignal || hasNstfTrace) return;
 
   for (const [id, samples] of [['inputTrace', virtualSignal.input], ['amplifiedTrace', virtualSignal.amplified]]) {
     const points = samples.map((sample, index) => {
@@ -527,6 +561,11 @@ async function checkSpinalHandoff(controller, scenario) {
     if (controller.signal.aborted) return;
     if (result.source !== 'synthetic') throw new Error('Unexpected replay source');
     if (result.status === 'available' && Number.isFinite(result.score)) {
+      const trace = result.trace;
+      if (typeof trace?.channel === 'string' && trace.window_start_ms === -200 &&
+          result.sampling_rate_hz === 1000 && result.units === 'uV' &&
+          Array.isArray(trace.samples) && trace.samples.length === 500 &&
+          trace.samples.every(Number.isFinite)) nstfTraces.set(scenario, trace);
       const score = `Experimental response score ${result.score.toFixed(3)}`;
       if (typeof result.event_detected !== 'boolean' || !Number.isFinite(result.decision_threshold)) {
         setSpinalHandoff(`${label} · ${score} · No alert decision supplied`);
@@ -561,8 +600,35 @@ function setRehearsalStatus(message) {
   $('rehearsalStatus').hidden = !message;
 }
 
-async function evaluateVirtualSignal(scenario, controller) {
-  $('virtualSignalStatus').textContent = 'Processing synthetic samples…';
+function waitForRehearsalFrame(milliseconds, signal) {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    function stop() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', stop);
+      resolve();
+    }, milliseconds);
+    signal.addEventListener('abort', stop, { once: true });
+  });
+}
+
+function recordReplayDecision(scenario, decision) {
+  const label = decision?.detected ? 'Event detected' : 'No event';
+  $(evidenceNodes[scenario]).textContent = decision
+    ? `${label} · ${decision.score.toFixed(3)}`
+    : 'No decision';
+}
+
+async function evaluateVirtualSignal(scenario, controller, rehearsal) {
+  $('replayPhase').textContent = scenario === 'baseline' ? 'Sampling baseline' : 'Capturing stimulus';
+  $(evidenceNodes[scenario]).textContent = 'Sampling…';
+  $('virtualSignalStatus').textContent = '';
+  if (rehearsal) await waitForRehearsalFrame(scenario === 'baseline' ? 1500 : 1000, controller.signal);
+  $('replayPhase').textContent = 'Running inference';
+  $(evidenceNodes[scenario]).textContent = 'In progress…';
   const response = await fetch('/api/virtual-signal', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -581,8 +647,11 @@ async function evaluateVirtualSignal(scenario, controller) {
   }
 
   virtualSignal = signal;
-  $('virtualSignalStatus').textContent = describeVirtualSignal(signal);
-  return checkSpinalHandoff(controller, scenario);
+  const decision = await checkSpinalHandoff(controller, scenario);
+  if (controller.signal.aborted) return null;
+  if (decision?.source !== 'NSTF replay') $('virtualSignalStatus').textContent = describeVirtualSignal(signal);
+  recordReplayDecision(scenario, decision);
+  return decision;
 }
 
 async function runVirtualSignal(scenario, rehearsal = false) {
@@ -597,10 +666,11 @@ async function runVirtualSignal(scenario, rehearsal = false) {
     let baseline;
     if (rehearsal) {
       setRehearsalStatus('Rehearsal · Checking the baseline control…');
-      baseline = await evaluateVirtualSignal('baseline', controller);
+      baseline = await evaluateVirtualSignal('baseline', controller, true);
       if (controller.signal.aborted) return;
       if (!baseline || baseline.detected) {
         replayWithheld = true;
+        $('replayPhase').textContent = 'Baseline check stopped';
         setRehearsalStatus(baseline
           ? 'Rehearsal stopped · The baseline control produced an event.'
           : 'Rehearsal stopped · The baseline control returned no decision.');
@@ -610,12 +680,14 @@ async function runVirtualSignal(scenario, rehearsal = false) {
       setSpinalHandoff('');
     }
 
-    const decision = await evaluateVirtualSignal(scenario, controller);
+    const decision = await evaluateVirtualSignal(scenario, controller, rehearsal);
     if (controller.signal.aborted) return;
     replayWithheld = !decision;
+    $('replayPhase').textContent = !decision ? 'Decision withheld' : decision.detected ? 'Event detected' : 'Monitoring';
     if (rehearsal) {
       if (decision?.source !== baseline.source) {
         replayWithheld = true;
+        $('replayPhase').textContent = 'Decision withheld';
         setRehearsalStatus('Rehearsal stopped · The stimulus did not return a decision from the baseline model.');
         return;
       }
@@ -627,12 +699,13 @@ async function runVirtualSignal(scenario, rehearsal = false) {
       $('alertSource').textContent = `${decision.source} detected an event in the synthetic signal.`;
       $('alertTrigger').textContent = `${selected.name} · ${selected.segment}`;
       renderCaregiverAlert();
-      $('acknowledgeAlert').focus();
+      $('acknowledgeAlert').focus({ preventScroll: true });
       playAlertSpeech();
     }
   } catch {
     if (!controller.signal.aborted) {
       replayWithheld = true;
+      $('replayPhase').textContent = 'Signal test failed';
       $('virtualSignalStatus').textContent = 'The virtual signal test failed. Restart the frontend server or try again.';
       if (rehearsal) setRehearsalStatus('Rehearsal stopped · The signal test failed.');
     }
@@ -648,6 +721,7 @@ function acknowledgeAlert() {
   if (caregiverAlert !== 'active') return;
   stopAlertSpeech();
   caregiverAlert = 'acknowledged';
+  $('replayPhase').textContent = 'Caregiver acknowledged';
   renderCaregiverAlert();
   $('voiceStatus').textContent = 'Alert acknowledged.';
 }
