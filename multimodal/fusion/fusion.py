@@ -16,7 +16,41 @@ unless a reviewed checkpoint is supplied -- it never averages unrelated scores.
 import torch
 from torch import nn
 
-MODALITIES = ("face", "body", "sound")
+MODALITIES = ("face", "body", "sound")                 # legacy live triad
+MODALITIES_4 = ("face", "body", "sound", "spinal")     # four-way (replay/demo)
+DEFAULT_DIMS_4 = {"face": 8, "body": 11, "sound": 6, "spinal": 8}
+FUSION_VERSION = "2.0-fourway"
+LIVE_SOURCES = ("live",)
+REPLAY_SOURCES = ("recorded", "simulated")
+
+
+def eligible_modalities(records, live_session=True):
+    """Provenance-aware eligibility for fusion (NSTF_FORMULAS F1, master-prompt S3).
+
+    `records`: {m: {"status","source","fresh"}}. Returns (eligible_list, dropped)
+    where `dropped` maps each excluded modality to a reason. Rules:
+      * exclude unavailable / stale / error;
+      * a LIVE session fuses only live-source modalities and never spinal
+        (simulated/recorded spinal must not enter a live patient assessment);
+      * a REPLAY/demo session fuses recorded/simulated evidence and never a live
+        patient stream -- the two are segregated, never mixed.
+    This does not count correlated face/body twice (they are projected separately
+    upstream); it only decides who is eligible."""
+    allowed = LIVE_SOURCES if live_session else REPLAY_SOURCES
+    eligible, dropped = [], {}
+    for m, r in records.items():
+        if not r or r.get("status") != "available":
+            dropped[m] = "unavailable"
+        elif not r.get("fresh", False):
+            dropped[m] = "stale"
+        elif live_session and m == "spinal":
+            dropped[m] = "spinal excluded from live patient session"
+        elif r.get("source") not in allowed:
+            dropped[m] = f"source {r.get('source')!r} not eligible in " \
+                         f"{'live' if live_session else 'replay'} session"
+        else:
+            eligible.append(m)
+    return eligible, dropped
 
 
 class ReliabilityFusion(nn.Module):
@@ -52,14 +86,19 @@ class FusionInference:
         self.available = False
         self.validation = None
         self.model = None
+        self.modalities = MODALITIES                 # legacy default
+        self.version = None
         if checkpoint is not None:
             c = checkpoint if isinstance(checkpoint, dict) else torch.load(
                 checkpoint, map_location=device, weights_only=True)
             if c.get("reviewed") is True and "state_dict" in c:
-                m = ReliabilityFusion(c.get("dims"), c.get("shared", 32), c.get("n_out", 1))
+                dims = c.get("dims")
+                m = ReliabilityFusion(dims, c.get("shared", 32), c.get("n_out", 1))
                 m.load_state_dict(c["state_dict"])
                 self.model = m.to(device).eval()
                 self.validation = c.get("validation")
+                self.modalities = tuple(sorted(dims)) if dims else MODALITIES
+                self.version = c.get("version", FUSION_VERSION)
                 self.available = True
 
     @torch.no_grad()
@@ -87,15 +126,41 @@ if __name__ == "__main__":
     ones = {m: torch.ones(B) for m in MODALITIES}
     zeros = {m: torch.zeros(B) for m in MODALITIES}
     net = ReliabilityFusion()
-    Y, alpha = net(feats, ones, ones)
-    tot = sum(float(a) for a in alpha.values())
-    assert abs(tot - 1.0) < 1e-5, tot
-    Y0, a0 = net(feats, zeros, ones)              # all unavailable -> no div0
-    assert torch.isfinite(Y0).all()
+    with torch.no_grad():
+        Y, alpha = net(feats, ones, ones)
+        tot = sum(float(a) for a in alpha.values())
+        assert abs(tot - 1.0) < 1e-5, tot
+        Y0, a0 = net(feats, zeros, ones)          # all unavailable -> no div0
+        assert torch.isfinite(Y0).all()
     assert FusionInference().predict(feats, ones, ones, 1.0)["status"] == "unavailable"
     ck = {"state_dict": net.state_dict(), "dims": {"face": 8, "body": 11, "sound": 6},
           "shared": 32, "n_out": 1, "reviewed": True}
     inf = FusionInference(ck)
     assert inf.predict(feats, ones, ones, 1.0)["status"] == "available"
     assert inf.predict(feats, ones, ones, 0.1)["status"] == "unavailable"
-    print("PASS fusion  alpha_sum=%.4f" % tot)
+    assert set(inf.modalities) == set(MODALITIES)                 # legacy 3-way loads
+
+    # four-way fusion (replay/demo) with spinal
+    net4 = ReliabilityFusion(DEFAULT_DIMS_4)
+    f4 = {m: torch.randn(1, d) for m, d in DEFAULT_DIMS_4.items()}
+    o4 = {m: torch.ones(1) for m in MODALITIES_4}
+    with torch.no_grad():
+        _, a4 = net4(f4, o4, o4)
+    assert abs(sum(float(a) for a in a4.values()) - 1.0) < 1e-5
+    ck4 = {"state_dict": net4.state_dict(), "dims": DEFAULT_DIMS_4, "shared": 32,
+           "n_out": 1, "reviewed": True, "version": FUSION_VERSION}
+    assert set(FusionInference(ck4).modalities) == set(MODALITIES_4)
+
+    # provenance segregation: simulated spinal excluded from a LIVE session
+    live_recs = {"face": {"status": "available", "source": "live", "fresh": True},
+                 "body": {"status": "available", "source": "live", "fresh": True},
+                 "sound": {"status": "unavailable", "source": "live", "fresh": False},
+                 "spinal": {"status": "available", "source": "simulated", "fresh": True}}
+    elig, dropped = eligible_modalities(live_recs, live_session=True)
+    assert elig == ["face", "body"] and "spinal" in dropped and "sound" in dropped
+    # replay session: simulated spinal eligible, a live stream is not
+    rep_recs = {"spinal": {"status": "available", "source": "simulated", "fresh": True},
+                "face": {"status": "available", "source": "live", "fresh": True}}
+    elig2, dropped2 = eligible_modalities(rep_recs, live_session=False)
+    assert elig2 == ["spinal"] and "face" in dropped2
+    print("PASS fusion  alpha_sum=%.4f  4way=%s" % (tot, ",".join(MODALITIES_4)))
