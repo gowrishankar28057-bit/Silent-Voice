@@ -8,13 +8,16 @@ handled by the AlertEngine.
 """
 from application.backend.alerts import AlertEngine
 from application.backend.voice import VoiceNotifier
+from application.backend.explain import ExplanationEngine
 
 
 class HealthMonitor:
-    def __init__(self, alert_engine=None, voice=None):
+    def __init__(self, alert_engine=None, voice=None, explainer=None):
         self.alerts = alert_engine or AlertEngine()
         self.voice = voice or VoiceNotifier(enable_external=False)
+        self.explain = explainer or ExplanationEngine()
         self.last_voice = None
+        self.last_explanation = None
         self.last_summary = None
 
     def ingest_replay(self, step):
@@ -28,8 +31,14 @@ class HealthMonitor:
             p=scen["score"] if valid else None, valid=valid,
             event_id=step["event_id"], quality_ok=quality_ok, label="simulation")
         if alert is not None:
-            self.last_voice = self.voice.notify()
+            # simulated spinal replay -> the spinal template; de-identified line
+            self.last_voice = self.voice.notify(template="spinal_sim")
+            self.last_explanation = self.explain.explain(
+                status="alert", alert_active=True, source=step["source"],
+                model_state=step["model_state"], available_modalities=["spinal"],
+                region_label=scen.get("region_label"))
             alert["voice"] = self.last_voice
+            alert["explanation"] = self.last_explanation
         self.last_summary = {
             "event_id": step["event_id"], "condition": step["condition"],
             "source": step["source"], "model_state": step["model_state"],
@@ -50,10 +59,12 @@ class HealthMonitor:
             status = "unavailable"
         return {
             "status": status,                    # normal | alert | unavailable
+            "alert_state": self.alerts.state,    # MONITORING|EVALUATING|ALERT_ACTIVE|ACKNOWLEDGED|UNAVAILABLE
             "normal_means": "no active alert (not pain-free)",
             "active_alert": active,
             "last": self.last_summary,
             "voice": self.last_voice,
+            "explanation": self.last_explanation,
         }
 
 

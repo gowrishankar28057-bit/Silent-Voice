@@ -38,10 +38,12 @@ MAX_BODY = 8 * 1024 * 1024          # 8 MB payload bound
 class AppState:
     def __init__(self, enable_tts=False, use_checkpoint=True):
         self.replay = SpinalReplay(use_checkpoint=use_checkpoint)
-        from application.backend.voice import VoiceNotifier
+        from application.backend.voice import VoiceNotifier, VoiceConfig
         from application.backend.alerts import AlertEngine
-        self.monitor = HealthMonitor(AlertEngine(),
-                                     VoiceNotifier(enable_external=enable_tts))
+        cfg = VoiceConfig.from_env()               # ELEVENLABS_* env vars
+        if enable_tts:
+            cfg.enabled = True
+        self.monitor = HealthMonitor(AlertEngine(), VoiceNotifier(config=cfg))
         self.schema = ChannelSchema.default_37()
         self.live = None            # lazily created IntegratedProvider
         self.lock = threading.Lock()
