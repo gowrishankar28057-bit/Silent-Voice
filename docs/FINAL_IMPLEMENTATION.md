@@ -14,7 +14,7 @@ spinal work); `main` is untouched and not merged.
 | **ElevenLabs voice** | `application/backend/voice.py` real REST integration (env-configured), de-identified deterministic templates, sha256 caching (no regeneration), session-char credit guard, fallback chain ElevenLabs → cached → local, latency measured. Off without a key. |
 | **Explanation layer** | `application/backend/explain.py` deterministic local explanation; optional Gemini layer that never overrides model availability or invents measurements. |
 | **POLAR labels** | `body/preprocessing/polar_labels.py` verified corrected mapping (8→lying, 2→sitting, 7→standing) + guard against the historical 2/4/6 defect; posture ≠ pain. |
-| **Launcher** | `application/frontend/run_neurotwin.py` single-command launcher with honest preflight (python/numpy/torch/port/checkpoints/voice), no fabricated success. |
+| **Launcher** | `application/backend/launch.py` backend-app launcher with honest preflight (python/numpy/torch/port/checkpoints/voice), no fabricated success. Complements the frontend's own `application/frontend/run_neurotwin.py` (Sarvesh). |
 | **Docs** | DATASET_MANIFEST, NEUROTWIN_INTEGRATION, ELEVENLABS_SETUP, VALIDATION_SUMMARY, this file. |
 
 ## Architecture (unchanged cores, newly connected)
@@ -39,7 +39,7 @@ simulated spinal is never fused into a live patient assessment.
 ## Run
 
 ```powershell
-python -P -B -m application.frontend.run_neurotwin --port 8000     # preflight + app
+python -P -B -m application.backend.launch --port 8000             # preflight + app
 python -P -B -m application.backend.run --self-test                # headless E2E
 ./application/backend/run.ps1                                       # PowerShell
 ```

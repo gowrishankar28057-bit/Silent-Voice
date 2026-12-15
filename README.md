@@ -303,13 +303,16 @@ SilentVoice aims to support earlier recognition of distress, more informed careg
 The source is organised into flat modality packages (`face/`, `body/`, `sound/`, `spinal/`, `multimodal/`) and a loopback `application/`. Python needs `numpy` + `torch`; set `PYTHONPATH` to the repo root.
 
 ```powershell
-# Single-command launcher: preflight checks + start the app on 127.0.0.1
-python -P -B -m application.frontend.run_neurotwin --port 8000
+# Backend app launcher: preflight checks + start on 127.0.0.1
+python -P -B -m application.backend.launch --port 8000
 #   /live    A. live camera + microphone check (face · body · sound)
 #   /replay  B. NeuroTwin spinal replay (virtual hammer → amplifier/ADC → NSTF-Net → demo monitor)
 
 python -P -B -m application.backend.run --self-test    # headless end-to-end check
 ./application/backend/run.ps1                           # PowerShell launcher
+
+# The frontend has its own single-command launcher (by Sarvesh):
+python -P -B -m application.frontend.run_neurotwin
 ```
 
 Optional voice (off by default): copy `.env.example` to `.env` and set `ELEVENLABS_*` to enable ElevenLabs caregiver audio; without a key the app uses a local speech/text fallback. See [ElevenLabs setup](docs/ELEVENLABS_SETUP.md).

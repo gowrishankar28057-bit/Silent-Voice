@@ -1,14 +1,16 @@
-"""Single-command SilentVoice / NeuroTwin launcher with honest preflight checks.
+"""Backend-app launcher with honest preflight checks (preflight + start).
 
-  python -P -B -m application.frontend.run_neurotwin                # preflight + start app
-  python -P -B -m application.frontend.run_neurotwin --mode replay  # open spinal replay
-  python -P -B -m application.frontend.run_neurotwin --preflight    # checks only, no serve
-  python -P -B -m application.frontend.run_neurotwin --self-test    # preflight assertions
+  python -P -B -m application.backend.launch                # preflight + start app
+  python -P -B -m application.backend.launch --mode replay  # open spinal replay
+  python -P -B -m application.backend.launch --preflight    # checks only, no serve
+  python -P -B -m application.backend.launch --self-test    # preflight assertions
 
-Runs a readiness check (Python, numpy/torch, port, checkpoints, voice config) and
-prints an honest status table -- unavailable components are shown as unavailable,
-never hidden behind a fabricated success -- then starts the loopback app
-(application.backend.run), which serves BOTH modes:
+Complements the frontend's own single-command launcher
+(application/frontend/run_neurotwin.py, by Sarvesh): this one preflights and starts
+THIS backend app (application.backend.run). Runs a readiness check (Python,
+numpy/torch, port, checkpoints, voice config) and prints an honest status table --
+unavailable components are shown as unavailable, never hidden behind a fabricated
+success -- then starts the loopback app, which serves BOTH modes:
   /live    live camera + microphone (face/body/sound)
   /replay  NeuroTwin spinal replay (synthetic rehearsal or authorized recorded)
 
@@ -89,7 +91,7 @@ def main():
         assert _print_checks(checks)                       # numpy/torch/python present
         names = {c[0] for c in checks}
         assert "ElevenLabs voice" in names and any("checkpoint" in n for n in names)
-        print("PASS run_neurotwin preflight self-test")
+        print("PASS application.backend.launch preflight self-test")
         return
 
     checks = preflight(args.host, args.port)
