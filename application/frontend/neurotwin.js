@@ -296,7 +296,7 @@ function renderResults() {
 function setConnection(label, tone, message) {
   $('connectionBadge').textContent = label;
   $('connectionBadge').dataset.tone = tone;
-  $('connection').textContent = message;
+  if ($('connection').textContent !== message) $('connection').textContent = message;
 }
 
 function disconnect() {
@@ -306,20 +306,26 @@ function disconnect() {
   refreshMediaButtons();
   $('connect').textContent = 'Connect to local inference';
   $('backendTime').textContent = '';
-  setConnection('Disconnected', 'neutral', 'Start the local inference service, then connect here.');
+  setConnection('Disconnected', 'neutral', 'Connect here when the optional live multimodal service is running.');
   renderModels('liveModels', null);
   renderFusion('liveFusion', null);
 }
 
-async function poll(controller) {
+async function poll(controller, failures = 0) {
+  let problem = 'The live multimodal service is unreachable.';
   try {
     const response = await fetch('/api/state', {
       cache: 'no-store',
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(3500)]),
     });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) {
+      const details = await response.json().catch(() => null);
+      if (typeof details?.error === 'string') problem = details.error;
+      throw new Error(`HTTP ${response.status}`);
+    }
     const state = await response.json();
     if (controller.signal.aborted) return;
+    failures = 0;
     snapshot = state;
     setConnection('Connected', 'good', state.note || 'Receiving local multimodal observations.');
     $('backendTime').textContent = `Backend timestamp · ${state.timestamp_utc}`;
@@ -327,13 +333,17 @@ async function poll(controller) {
     renderFusion('liveFusion', state);
   } catch {
     if (controller.signal.aborted) return;
+    failures += 1;
     snapshot = null;
-    setConnection('Unavailable', 'warn', 'The local service is unreachable or returned invalid data. Retrying…');
+    setConnection('Unavailable', 'warn', `${problem} Virtual replay is still available. Retrying…`);
     $('backendTime').textContent = '';
     renderModels('liveModels', null);
     renderFusion('liveFusion', null);
   }
-  if (!controller.signal.aborted) pollTimer = setTimeout(() => poll(controller), 500);
+  if (!controller.signal.aborted) {
+    const delay = failures ? Math.min(8000, 1000 * 2 ** (failures - 1)) : 500;
+    pollTimer = setTimeout(() => poll(controller, failures), delay);
+  }
 }
 
 function toggleConnection() {

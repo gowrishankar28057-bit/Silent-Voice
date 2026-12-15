@@ -1,5 +1,6 @@
 """Serve NeuroTwin, its synthetic signal simulator, and the local inference bridge."""
 import argparse
+from http.client import HTTPException
 import json
 import math
 import urllib.request
@@ -16,10 +17,11 @@ else:
 ROOT = Path(__file__).resolve().parent
 CHANNELS = ("face", "body", "sound")
 MAX_STATE_BYTES = 256 * 1024
+LOOPBACK_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def read_state(port):
-    with urllib.request.urlopen(f"http://127.0.0.1:{port}/state", timeout=2) as response:
+    with LOOPBACK_HTTP.open(f"http://127.0.0.1:{port}/state", timeout=2) as response:
         raw = response.read(MAX_STATE_BYTES + 1)
 
     if len(raw) > MAX_STATE_BYTES:
@@ -76,12 +78,13 @@ def handler(port, spinal_port=None):
                 return super().do_GET()
             try:
                 body = read_state(port)
-                status = 200
-            except (OSError, ValueError, TypeError):
-                body = b'{"error":"Local inference service unavailable or invalid"}'
-                status = 503
-
-            self.send_json(status, body)
+            except (OSError, HTTPException):
+                error = f"Live multimodal service is unavailable at 127.0.0.1:{port}."
+            except (ValueError, TypeError):
+                error = f"Live multimodal service at 127.0.0.1:{port} returned invalid state."
+            else:
+                return self.send_json(200, body)
+            self.send_json(503, json.dumps({"error": error}).encode())
 
         def do_POST(self):
             if self.path not in ("/api/virtual-signal", "/api/spinal/replay"):
@@ -106,12 +109,16 @@ def handler(port, spinal_port=None):
             self.send_json(200, json.dumps(result, allow_nan=False).encode())
 
         def send_json(self, status, body):
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except ConnectionError:
+                # Reloading or leaving a stage can cancel a browser request mid-response.
+                self.close_connection = True
 
     return Handler
 
