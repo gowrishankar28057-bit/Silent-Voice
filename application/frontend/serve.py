@@ -7,8 +7,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 if __package__:
+    from .spinal_replay import submit_replay
     from .virtual_model import WINDOW_SIZE, amplify, burst, load_model, predict
 else:
+    from spinal_replay import submit_replay
     from virtual_model import WINDOW_SIZE, amplify, burst, load_model, predict
 
 ROOT = Path(__file__).resolve().parent
@@ -81,7 +83,7 @@ def handler(port):
             self.send_json(status, body)
 
         def do_POST(self):
-            if self.path != "/api/virtual-signal":
+            if self.path not in ("/api/virtual-signal", "/api/spinal/replay"):
                 return self.send_error(404)
             if self.headers.get_content_type() != "application/json":
                 return self.send_json(415, b'{"error":"Expected application/json"}')
@@ -94,6 +96,8 @@ def handler(port):
                     raise ValueError("Unknown simulation scenario")
             except (ValueError, OSError):
                 return self.send_json(400, b'{"error":"Expected baseline or stimulus scenario"}')
+            if self.path == "/api/spinal/replay":
+                return self.send_json(200, json.dumps(submit_replay(port, data["scenario"])).encode())
             try:
                 result = simulate_signal(data["scenario"])
             except (OSError, ValueError, KeyError):

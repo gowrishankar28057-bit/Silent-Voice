@@ -34,6 +34,7 @@ let pollTimer = 0;
 let snapshot = null;
 let caregiverAlert = 'baseline';
 let virtualSignal = null;
+let spinalHandoff = '';
 let virtualRequest = null;
 let alertSpeech = null;
 
@@ -409,6 +410,7 @@ function clearCaregiverAlert() {
   cancelVirtualRequest();
   stopAlertSpeech();
   virtualSignal = null;
+  setSpinalHandoff('');
   $('virtualSignalStatus').textContent = '';
   caregiverAlert = 'baseline';
   $('alertTrigger').textContent = '';
@@ -420,7 +422,10 @@ function cancelVirtualRequest() {
   if (!virtualRequest) return;
   virtualRequest.abort();
   virtualRequest = null;
-  $('virtualSignalStatus').textContent = '';
+  if (spinalHandoff.endsWith('Checking inference service…')) {
+    setSpinalHandoff('Synthetic spinal replay · Inference check interrupted');
+  }
+  if (!virtualSignal) $('virtualSignalStatus').textContent = '';
   renderCaregiverAlert();
 }
 
@@ -432,6 +437,7 @@ function describeVirtualSignal(signal) {
 
 function renderVirtualTrace() {
   $('virtualTrace').hidden = !virtualSignal;
+  $('spinalHandoffResult').textContent = spinalHandoff;
   $('virtualResult').textContent = virtualSignal
     ? describeVirtualSignal(virtualSignal)
     : 'Run a virtual signal test to capture a trace.';
@@ -444,6 +450,33 @@ function renderVirtualTrace() {
       return `${x} ${y}`;
     });
     $(id).setAttribute('d', `M${points.join(' L')}`);
+  }
+}
+
+function setSpinalHandoff(message) {
+  spinalHandoff = message;
+  $('spinalHandoff').textContent = message;
+}
+
+async function checkSpinalHandoff(controller, scenario) {
+  const label = 'Synthetic spinal replay · 37 channels × 500 samples';
+  setSpinalHandoff(`${label} · Checking inference service…`);
+  try {
+    const response = await fetch('/api/spinal/replay', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenario }),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(2500)]),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const result = await response.json();
+    if (controller.signal.aborted) return;
+    const status = result.status === 'available' && Number.isFinite(result.score)
+      ? `Experimental response score ${result.score.toFixed(3)}`
+      : result.status === 'abstained' ? 'Model abstained' : 'NSTF model unavailable';
+    setSpinalHandoff(`${label} · ${status}`);
+  } catch {
+    if (!controller.signal.aborted) setSpinalHandoff(`${label} · Replay bridge unavailable`);
   }
 }
 
@@ -483,6 +516,7 @@ async function runVirtualSignal(scenario) {
       $('acknowledgeAlert').focus();
       playAlertSpeech();
     }
+    await checkSpinalHandoff(controller, scenario);
   } catch {
     if (!controller.signal.aborted) {
       $('virtualSignalStatus').textContent = 'The virtual signal test failed. Restart the frontend server or try again.';

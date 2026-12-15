@@ -103,6 +103,7 @@
           <button id="simulateAlert">Run virtual stimulus</button>
         </div>
         <p id="virtualSignalStatus" class="virtual-signal-status" role="status"></p>
+        <p id="spinalHandoff" class="virtual-signal-status" role="status"></p>
         <div class="caregiver-alert" id="caregiverAlert" hidden>
           <h4>Caregiver check requested</h4>
           <p>The trained model detected a burst in the amplified synthetic waveform.</p>
@@ -149,6 +150,7 @@
   <div class="layout"><div class="panel"><h3>Digital twin mapping</h3><div id="resultAnatomy" class="result-anatomy"></div><div class="metric"><small>Selected region</small><strong id="resultRegion">—</strong></div><div class="metric"><small>Illustrative neural association</small><strong id="resultSegment">—</strong></div><p>Illustrative mapping from the virtual examination.</p></div><div class="panel"><h3>Multimodal model outputs</h3><div id="resultFusion" class="fusion-summary"></div><div class="signal-preview">
       <h3>Virtual signal trace</h3>
       <p id="virtualResult">Run a virtual signal test to capture a trace.</p>
+      <p id="spinalHandoffResult" class="virtual-signal-status"></p>
       <div id="virtualTrace" hidden>
         <svg viewBox="0 0 320 100" role="img" aria-label="Synthetic input and amplified signal traces">
           <line x1="0" x2="320" y1="50" y2="50"/>

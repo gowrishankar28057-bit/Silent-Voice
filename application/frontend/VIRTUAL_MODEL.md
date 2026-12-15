@@ -42,3 +42,24 @@ JSON weights with the Python standard library. To reproduce training with
 PyTorch installed, run `py application/frontend/train_virtual_model.py`. Use
 `--output` to save a new checkpoint elsewhere. The trainer checks score parity
 between PyTorch and the portable runtime on 100 windows per test set.
+
+## NSTF loopback handoff
+
+Each virtual signal run also submits a separate, synthetic NSTF replay through
+`POST /api/spinal/replay`. The frontend server calls `POST /api/spinal/infer`
+on the configured loopback backend port. Both requests are read-only with
+respect to the research backend's observation state.
+
+The packet uses schema `neurotwin.spinal.replay.v1`. It includes a unique
+`event_id`, `source: synthetic`, `scenario`, `signal_stage: simulated_calibrated`,
+`units: uV`, `sampling_rate_hz: 1000`, `window_start_ms: -200`, ordered
+`SIM_ESG_01` through `SIM_ESG_37` channels, and a `tensor` shaped
+`[1, 37, 500]`. These channel names identify simulated inputs only. The
+selected virtual region remains in the frontend, outside the model inputs.
+
+The backend reply must echo `schema_version`, `event_id`, and `source`.
+It returns `status: unavailable` or `status: abstained` for a withheld score.
+A reply with `status: available` must also include a `model_version` and a
+finite `response_score` between zero and one. The UI shows missing and
+incompatible responses as unavailable. The handoff score appears separately
+from the 64-sample demonstration CNN and does not trigger the caregiver alert.
