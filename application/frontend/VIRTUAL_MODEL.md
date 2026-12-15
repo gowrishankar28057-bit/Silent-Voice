@@ -63,3 +63,38 @@ A reply with `status: available` must also include a `model_version` and a
 finite `response_score` between zero and one. The UI shows missing and
 incompatible responses as unavailable. The handoff score appears separately
 from the 64-sample demonstration CNN and does not trigger the caregiver alert.
+
+## Standalone NSTF service
+
+The NSTF research service implements the spatial projection, three temporal
+convolution branches, temporal pooling, GRU, attention, and binary head. It
+accepts full, ordered, synthetic replay windows and applies the saved
+per-channel training mean and scale. It rejects incompatible metadata and
+invalid samples. A flat channel causes abstention. The experimental response
+score is displayed separately from the simulator alert.
+
+From the repository root, with CPU PyTorch installed in the Python
+environment, train and start the service:
+
+```powershell
+py application/frontend/train_nstf.py
+py application/frontend/nstf_service.py
+```
+
+The trainer saves the weights under the git-ignored `local_data/` directory. In
+a second terminal, start the frontend with a separate port for NSTF:
+
+```powershell
+py application/frontend/serve.py --spinal-port 8001
+```
+
+The ordinary live multimodal bridge continues to use its own backend port.
+The NSTF service defaults to loopback port 8001. Use `--checkpoint` to select
+another locally generated checkpoint. The service reports unavailable when
+that checkpoint is missing.
+
+The six-epoch CPU run trained on 512 generated windows, selected a checkpoint
+using 128 validation windows, and classified 192/192 windows in each of two
+separately seeded synthetic test sets. The second test set used wider burst
+periods and more noise. The model has 23,218 parameters. All sets use the same
+generator family. No recorded spinal dataset was used.

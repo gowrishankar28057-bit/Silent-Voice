@@ -65,7 +65,8 @@ def simulate_signal(scenario):
     }
 
 
-def handler(port):
+def handler(port, spinal_port=None):
+    replay_port = port if spinal_port is None else spinal_port
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -97,7 +98,7 @@ def handler(port):
             except (ValueError, OSError):
                 return self.send_json(400, b'{"error":"Expected baseline or stimulus scenario"}')
             if self.path == "/api/spinal/replay":
-                return self.send_json(200, json.dumps(submit_replay(port, data["scenario"])).encode())
+                return self.send_json(200, json.dumps(submit_replay(replay_port, data["scenario"])).encode())
             try:
                 result = simulate_signal(data["scenario"])
             except (OSError, ValueError, KeyError):
@@ -119,7 +120,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=5173)
     parser.add_argument("--backend-port", type=int, default=8000)
+    parser.add_argument("--spinal-port", type=int, help="Optional standalone NSTF replay service port")
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.backend_port)) as server:
+    with ThreadingHTTPServer(("127.0.0.1", args.port), handler(args.backend_port, args.spinal_port)) as server:
         print(f"NeuroTwin: http://127.0.0.1:{args.port}", flush=True)
         server.serve_forever()

@@ -39,7 +39,7 @@ def make_packet(scenario):
         "units": "uV",
         "sampling_rate_hz": SAMPLE_RATE,
         "window_start_ms": -200,
-        "channels": CHANNELS,
+        "channels": list(CHANNELS),
         "tensor": [tensor],
     }
 
