@@ -151,8 +151,13 @@ function render(s){document.getElementById('meta').innerHTML=
   ${mon.active_alert?`<div class="k al">${mon.active_alert.message}</div>`:''}`;
  let ab=document.getElementById('ackbtn');
  if(mon.active_alert){lastAlert=mon.active_alert.alert_id;ab.style.display='inline-block';
-   document.getElementById('voice').textContent='VOICE ('+(mon.voice?mon.voice.mode:'')+'): '+(mon.voice?mon.voice.text:'');}
- else{ab.style.display='none';document.getElementById('voice').textContent='';}}
+   let ex=mon.explanation;
+   let exHtml=ex?`<div class=k style="margin-top:6px">EXPLANATION (${ex.engine}): ${ex.suggested_assessment}</div>
+     <div class=k>uncertainty: ${ex.uncertainty}</div>`:'';
+   document.getElementById('voice').innerHTML='VOICE ('+(mon.voice?mon.voice.mode:'')+'): '+(mon.voice?mon.voice.text:'')+exHtml
+     +`<div class=k>alert_state: ${mon.alert_state}</div>`;}
+ else{ab.style.display='none';
+   document.getElementById('voice').innerHTML=`<div class=k>alert_state: ${mon.alert_state||'MONITORING'}</div>`;}}
 async function ack(){if(!lastAlert)return;
  await fetch('/api/alerts/acknowledge',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({alert_id:lastAlert})});strike();}

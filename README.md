@@ -296,21 +296,23 @@ SilentVoice aims to support earlier recognition of distress, more informed careg
 
 ## Engineering Documentation
 
-[Four-modality build handoff](docs/four-modality-handoff.md) · [Three-modality handoff](docs/three-modality-handoff.md) · [Software architecture and directory guide](docs/code-architecture.md) · [Data contracts](docs/data-contract.md) · [Validation principles](docs/validation.md)
+[Final implementation](docs/FINAL_IMPLEMENTATION.md) · [NeuroTwin integration](docs/NEUROTWIN_INTEGRATION.md) · [ElevenLabs setup](docs/ELEVENLABS_SETUP.md) · [Validation summary](docs/VALIDATION_SUMMARY.md) · [Dataset manifest](docs/DATASET_MANIFEST.md) · [Four-modality handoff](docs/four-modality-handoff.md) · [Data contracts](docs/data-contract.md)
 
 ### Running the local research prototype
 
 The source is organised into flat modality packages (`face/`, `body/`, `sound/`, `spinal/`, `multimodal/`) and a loopback `application/`. Python needs `numpy` + `torch`; set `PYTHONPATH` to the repo root.
 
-```
-# Local test application — two separated modes on 127.0.0.1 (no Flask)
-python -P -B -m application.backend.run --host 127.0.0.1 --port 8000
+```powershell
+# Single-command launcher: preflight checks + start the app on 127.0.0.1
+python -P -B -m application.frontend.run_neurotwin --port 8000
 #   /live    A. live camera + microphone check (face · body · sound)
 #   /replay  B. NeuroTwin spinal replay (virtual hammer → amplifier/ADC → NSTF-Net → demo monitor)
 
-python -P -B -m application.backend.run --self-test   # headless end-to-end check
-./application/backend/run.ps1                          # PowerShell launcher
+python -P -B -m application.backend.run --self-test    # headless end-to-end check
+./application/backend/run.ps1                           # PowerShell launcher
 ```
+
+Optional voice (off by default): copy `.env.example` to `.env` and set `ELEVENLABS_*` to enable ElevenLabs caregiver audio; without a key the app uses a local speech/text fallback. See [ElevenLabs setup](docs/ELEVENLABS_SETUP.md).
 
 **Normal = no active alert, not pain-free.** Missing evidence is reported as `unavailable`, never as a negative finding. The camera/microphone are never exposed to the network; optional voice notification is off by default with a local fallback. Weights, datasets, recordings and credentials remain local and are never pushed.
 
