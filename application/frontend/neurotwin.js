@@ -32,6 +32,8 @@ let mediaGeneration = 0;
 let connectionController = null;
 let pollTimer = 0;
 let snapshot = null;
+let caregiverAlert = 'baseline';
+let alertSpeech = null;
 
 function svgElement(name, attributes) {
   const node = document.createElementNS(svgNamespace, name);
@@ -86,6 +88,7 @@ function hit(landmark, side, mirror) {
   }
   selected = { name: `${side} ${landmark.name}`, segment: landmark.segment };
   snapshot = null;
+  clearCaregiverAlert();
   drawStrike(landmark, mirror);
   $('region').textContent = selected.name;
   $('segment').textContent = selected.segment;
@@ -126,6 +129,7 @@ function setHammer(active) {
 function reset() {
   selected = null;
   snapshot = null;
+  clearCaregiverAlert();
   setHammer(false);
   $('response').replaceChildren();
   $('region').textContent = '—';
@@ -136,16 +140,17 @@ function reset() {
 function go(index) {
   if (index > 0 && !selected) return;
   if (step === 3 && index !== 3) {
+    stopAlertSpeech();
+    $('voiceStatus').textContent = '';
     stopMedia();
     disconnect();
   }
   step = index;
   stageIds.forEach((id, current) => { $(id).hidden = index !== current; });
-  document.body.classList.toggle('light', index === 4);
   updateNavigation();
   if (index === 4) renderResults();
-  if (index === 1 && !monitorFrame) monitorFrame = requestAnimationFrame(drawMonitor);
-  if (index !== 1 && monitorFrame) {
+  if (index === 3 && !monitorFrame) monitorFrame = requestAnimationFrame(drawMonitor);
+  if (index !== 3 && monitorFrame) {
     cancelAnimationFrame(monitorFrame);
     monitorFrame = 0;
   }
@@ -273,6 +278,11 @@ function renderResults() {
   clone.querySelector('#response').removeAttribute('id');
   clone.querySelector('.hammer-strike')?.remove();
   $('resultAnatomy').replaceChildren(clone);
+  $('alertSummary').hidden = caregiverAlert === 'baseline';
+  if (caregiverAlert !== 'baseline') {
+    const status = caregiverAlert === 'acknowledged' ? 'Acknowledged' : 'Awaiting acknowledgement';
+    $('alertSummaryState').textContent = `${status} · ${selected.name} · ${selected.segment}`;
+  }
 }
 
 function setConnection(label, tone, message) {
@@ -332,6 +342,87 @@ function toggleConnection() {
   poll(connectionController);
 }
 
+function stopAlertSpeech() {
+  if (!alertSpeech) return;
+  alertSpeech = null;
+  window.speechSynthesis.cancel();
+}
+
+function playAlertSpeech() {
+  stopAlertSpeech();
+  const status = $('voiceStatus');
+  const fallback = 'Voice unavailable. Read the alert above.';
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    status.textContent = fallback;
+    return;
+  }
+
+  const speech = new SpeechSynthesisUtterance(
+    `Simulated caregiver alert. The virtual stimulus was recorded at the ${selected.name.toLowerCase()}. Please check in with the patient and confirm what they need.`,
+  );
+  speech.lang = 'en';
+  speech.onstart = () => {
+    if (alertSpeech === speech) status.textContent = 'Playing voice alert.';
+  };
+  speech.onend = () => {
+    if (alertSpeech !== speech) return;
+    alertSpeech = null;
+    status.textContent = '';
+  };
+  speech.onerror = () => {
+    if (alertSpeech !== speech) return;
+    alertSpeech = null;
+    status.textContent = fallback;
+  };
+
+  alertSpeech = speech;
+  status.textContent = 'Starting voice alert…';
+  try {
+    window.speechSynthesis.speak(speech);
+  } catch {
+    alertSpeech = null;
+    status.textContent = fallback;
+  }
+}
+
+function renderCaregiverAlert() {
+  const active = caregiverAlert === 'active';
+  const baseline = caregiverAlert === 'baseline';
+  $('patientMonitor').dataset.alert = caregiverAlert;
+  $('caregiverAlert').dataset.state = caregiverAlert;
+  $('caregiverAlert').hidden = baseline;
+  $('monitorStatus').textContent = baseline ? 'Baseline' : active ? 'Simulated alert' : 'Acknowledged';
+  $('monitorStatus').dataset.tone = baseline ? 'good' : active ? 'alert' : 'neutral';
+  $('simulateAlert').hidden = !baseline;
+  $('acknowledgeAlert').hidden = !active;
+  $('replayAlert').hidden = !active;
+}
+
+function clearCaregiverAlert() {
+  stopAlertSpeech();
+  caregiverAlert = 'baseline';
+  $('alertTrigger').textContent = '';
+  $('voiceStatus').textContent = '';
+  renderCaregiverAlert();
+}
+
+function simulateAlert() {
+  if (step !== 3 || !selected || caregiverAlert !== 'baseline') return;
+  caregiverAlert = 'active';
+  $('alertTrigger').textContent = `${selected.name} · ${selected.segment}`;
+  renderCaregiverAlert();
+  $('acknowledgeAlert').focus();
+  playAlertSpeech();
+}
+
+function acknowledgeAlert() {
+  if (caregiverAlert !== 'active') return;
+  stopAlertSpeech();
+  caregiverAlert = 'acknowledged';
+  renderCaregiverAlert();
+  $('voiceStatus').textContent = 'Alert acknowledged.';
+}
+
 function drawMonitor(time) {
   const canvas = $('monitor');
   const width = canvas.clientWidth;
@@ -384,10 +475,14 @@ $('nextStim').addEventListener('click', () => go(1));
 $('capture').addEventListener('click', startMedia);
 $('stop').addEventListener('click', stopMedia);
 $('connect').addEventListener('click', toggleConnection);
+$('simulateAlert').addEventListener('click', simulateAlert);
+$('acknowledgeAlert').addEventListener('click', acknowledgeAlert);
+$('replayAlert').addEventListener('click', playAlertSpeech);
 document.querySelectorAll('[data-go]').forEach((button) => {
   button.addEventListener('click', () => go(Number(button.dataset.go)));
 });
 window.addEventListener('pagehide', () => {
+  stopAlertSpeech();
   stopMedia();
   disconnect();
 });
