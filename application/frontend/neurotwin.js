@@ -36,6 +36,7 @@ let caregiverAlert = 'baseline';
 let replayWithheld = false;
 let virtualSignal = null;
 let spinalHandoff = '';
+let rehearsalStatus = '';
 let virtualRequest = null;
 let alertSpeech = null;
 
@@ -415,6 +416,7 @@ function clearCaregiverAlert() {
   stopAlertSpeech();
   virtualSignal = null;
   setSpinalHandoff('');
+  setRehearsalStatus('');
   $('virtualSignalStatus').textContent = '';
   caregiverAlert = 'baseline';
   replayWithheld = false;
@@ -432,6 +434,9 @@ function cancelVirtualRequest() {
     setSpinalHandoff('Synthetic spinal replay · Inference check interrupted');
   }
   if (!virtualSignal) $('virtualSignalStatus').textContent = '';
+  if (rehearsalStatus && !rehearsalStatus.startsWith('Rehearsal complete')) {
+    setRehearsalStatus('Rehearsal interrupted.');
+  }
   renderCaregiverAlert();
 }
 
@@ -444,6 +449,8 @@ function describeVirtualSignal(signal) {
 function renderVirtualTrace() {
   $('virtualTrace').hidden = !virtualSignal;
   $('spinalHandoffResult').textContent = spinalHandoff;
+  $('rehearsalResult').textContent = rehearsalStatus;
+  $('rehearsalResult').hidden = !rehearsalStatus;
   $('virtualResult').textContent = virtualSignal
     ? describeVirtualSignal(virtualSignal)
     : 'Run a virtual signal test to capture a trace.';
@@ -486,7 +493,7 @@ async function checkSpinalHandoff(controller, scenario) {
       }
       const outcome = result.event_detected ? 'Event detected' : 'No event';
       setSpinalHandoff(`${label} · ${score} · ${outcome} · NSTF cutoff ${result.decision_threshold.toFixed(2)}`);
-      return { detected: result.event_detected, source: 'NSTF replay' };
+      return { detected: result.event_detected, source: 'NSTF replay', score: result.score };
     }
     if (result.status === 'abstained') {
       setSpinalHandoff(`${label} · Model abstained · No alert issued`);
@@ -495,7 +502,7 @@ async function checkSpinalHandoff(controller, scenario) {
     if (result.status === 'unavailable' &&
         [undefined, 'endpoint_unavailable', 'service_unavailable'].includes(result.reason)) {
       setSpinalHandoff(`${label} · NSTF unavailable · Using demo CNN`);
-      return { detected: virtualSignal.event_detected, source: 'Demo CNN fallback' };
+      return { detected: virtualSignal.event_detected, source: 'Demo CNN fallback', score: virtualSignal.score };
     }
     setSpinalHandoff(`${label} · Incompatible response · No alert issued`);
     return null;
@@ -507,7 +514,37 @@ async function checkSpinalHandoff(controller, scenario) {
   }
 }
 
-async function runVirtualSignal(scenario) {
+function setRehearsalStatus(message) {
+  rehearsalStatus = message;
+  $('rehearsalStatus').textContent = message;
+  $('rehearsalStatus').hidden = !message;
+}
+
+async function evaluateVirtualSignal(scenario, controller) {
+  $('virtualSignalStatus').textContent = 'Processing synthetic samples…';
+  const response = await fetch('/api/virtual-signal', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scenario }),
+    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(3000)]),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const signal = await response.json();
+  if (controller.signal.aborted) return null;
+  if (signal.source !== 'synthetic' || signal.scenario !== scenario ||
+      typeof signal.event_detected !== 'boolean' ||
+      !Number.isFinite(signal.score) || !Number.isFinite(signal.cutoff) ||
+      ![signal.input, signal.amplified].every(samples =>
+        Array.isArray(samples) && samples.length > 1 && samples.every(Number.isFinite))) {
+    throw new Error('Invalid synthetic signal response');
+  }
+
+  virtualSignal = signal;
+  $('virtualSignalStatus').textContent = describeVirtualSignal(signal);
+  return checkSpinalHandoff(controller, scenario);
+}
+
+async function runVirtualSignal(scenario, rehearsal = false) {
   if (!selected || virtualRequest) return;
   clearCaregiverAlert();
   if (step !== 3) go(3);
@@ -515,30 +552,35 @@ async function runVirtualSignal(scenario) {
   const controller = new AbortController();
   virtualRequest = controller;
   renderCaregiverAlert();
-  $('virtualSignalStatus').textContent = 'Processing synthetic samples…';
   try {
-    const response = await fetch('/api/virtual-signal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scenario }),
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(3000)]),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const signal = await response.json();
-    if (controller.signal.aborted) return;
-    if (signal.source !== 'synthetic' || signal.scenario !== scenario ||
-        typeof signal.event_detected !== 'boolean' ||
-        !Number.isFinite(signal.score) || !Number.isFinite(signal.cutoff) ||
-        ![signal.input, signal.amplified].every(samples =>
-          Array.isArray(samples) && samples.length > 1 && samples.every(Number.isFinite))) {
-      throw new Error('Invalid synthetic signal response');
+    let baseline;
+    if (rehearsal) {
+      setRehearsalStatus('Rehearsal · Checking the baseline control…');
+      baseline = await evaluateVirtualSignal('baseline', controller);
+      if (controller.signal.aborted) return;
+      if (!baseline || baseline.detected) {
+        replayWithheld = true;
+        setRehearsalStatus(baseline
+          ? 'Rehearsal stopped · The baseline control produced an event.'
+          : 'Rehearsal stopped · The baseline control returned no decision.');
+        return;
+      }
+      setRehearsalStatus('Rehearsal · Baseline stayed quiet. Running the stimulus…');
+      setSpinalHandoff('');
     }
 
-    virtualSignal = signal;
-    $('virtualSignalStatus').textContent = describeVirtualSignal(signal);
-    const decision = await checkSpinalHandoff(controller, scenario);
+    const decision = await evaluateVirtualSignal(scenario, controller);
     if (controller.signal.aborted) return;
     replayWithheld = !decision;
+    if (rehearsal) {
+      if (decision?.source !== baseline.source) {
+        replayWithheld = true;
+        setRehearsalStatus('Rehearsal stopped · The stimulus did not return a decision from the baseline model.');
+        return;
+      }
+      const outcome = decision.detected ? 'Rehearsal complete' : 'Rehearsal failed · No stimulus event';
+      setRehearsalStatus(`${outcome} · ${decision.source} · Baseline ${baseline.score.toFixed(3)} · Stimulus ${decision.score.toFixed(3)}`);
+    }
     if (decision?.detected) {
       caregiverAlert = 'active';
       $('alertSource').textContent = `${decision.source} detected an event in the synthetic signal.`;
@@ -551,6 +593,7 @@ async function runVirtualSignal(scenario) {
     if (!controller.signal.aborted) {
       replayWithheld = true;
       $('virtualSignalStatus').textContent = 'The virtual signal test failed. Restart the frontend server or try again.';
+      if (rehearsal) setRehearsalStatus('Rehearsal stopped · The signal test failed.');
     }
   } finally {
     if (virtualRequest === controller) {
@@ -621,6 +664,7 @@ $('capture').addEventListener('click', startMedia);
 $('stop').addEventListener('click', stopMedia);
 $('connect').addEventListener('click', toggleConnection);
 $('runVirtualSignal').addEventListener('click', () => runVirtualSignal('stimulus'));
+$('runRehearsal').addEventListener('click', () => runVirtualSignal('stimulus', true));
 $('simulateAlert').addEventListener('click', () => runVirtualSignal('stimulus'));
 $('runBaseline').addEventListener('click', () => runVirtualSignal('baseline'));
 $('acknowledgeAlert').addEventListener('click', acknowledgeAlert);

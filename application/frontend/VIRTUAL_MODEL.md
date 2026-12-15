@@ -4,6 +4,27 @@ The model detects a programmed burst in simulated waveforms. The region and nerv
 in the alert come from the selected hammer target. The model score describes the
 synthetic burst task and has no clinical interpretation.
 
+## Start and rehearse
+
+With PyTorch installed in the selected Python environment, run this from the
+repository root:
+
+```powershell
+py -3.14 application/frontend/run_neurotwin.py
+```
+
+The launcher creates the local synthetic checkpoint on the first run if
+needed, starts both loopback services, verifies quiet baseline and positive
+stimulus through the frontend bridge, and opens the browser. It expects ports
+5173 and 8001 to be free. Ctrl+C stops the processes started by this launcher.
+The optional live backend retains its own port 8000.
+
+After a hammer strike, choose **Processing → Run full rehearsal**. The monitor
+checks the baseline first and then runs the stimulus. If the baseline returns
+an event, or if either stage cannot produce a decision from the same model,
+the rehearsal stops without issuing a caregiver alert. Results preserves both
+scores for a completed run. The alert and all scores remain synthetic.
+
 ## Signal path and decision
 
 The server creates a 64-sample window in arbitrary units. The stimulus generator
