@@ -65,7 +65,19 @@ def read_model_result(reply, packet):
         or not math.isfinite(score)
     ):
         raise ValueError("Spinal reply lacks a valid response score")
-    return {"status": status, "score": score, "model_version": reply["model_version"][:80]}
+    result = {"status": status, "score": score, "model_version": reply["model_version"][:80]}
+    if "decision_threshold" in reply or "event_detected" in reply:
+        threshold = reply.get("decision_threshold")
+        detected = reply.get("event_detected")
+        if (
+            type(threshold) not in (int, float)
+            or not 0 < threshold < 1
+            or type(detected) is not bool
+            or detected != (score >= threshold)
+        ):
+            raise ValueError("Invalid synthetic event decision")
+        result.update(decision_threshold=threshold, event_detected=detected)
+    return result
 
 
 def submit_replay(port, scenario):
@@ -94,7 +106,9 @@ def submit_replay(port, scenario):
         result.update(read_model_result(json.loads(raw), packet))
     except urllib.error.HTTPError as error:
         error.close()
-        result["reason"] = "endpoint_unavailable"
+        result["reason"] = (
+            "endpoint_unavailable" if error.code in (404, 501, 503) else "backend_rejected"
+        )
     except OSError:
         result["reason"] = "service_unavailable"
     except (ValueError, OverflowError):

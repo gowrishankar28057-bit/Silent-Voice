@@ -33,6 +33,7 @@ let connectionController = null;
 let pollTimer = 0;
 let snapshot = null;
 let caregiverAlert = 'baseline';
+let replayWithheld = false;
 let virtualSignal = null;
 let spinalHandoff = '';
 let virtualRequest = null;
@@ -287,6 +288,7 @@ function renderResults() {
   if (caregiverAlert !== 'baseline') {
     const status = caregiverAlert === 'acknowledged' ? 'Acknowledged' : 'Awaiting acknowledgement';
     $('alertSummaryState').textContent = `${status} · ${selected.name} · ${selected.segment}`;
+    $('alertSummarySource').textContent = $('alertSource').textContent;
   }
 }
 
@@ -396,8 +398,10 @@ function renderCaregiverAlert() {
   $('patientMonitor').dataset.alert = caregiverAlert;
   $('caregiverAlert').dataset.state = caregiverAlert;
   $('caregiverAlert').hidden = baseline;
-  $('monitorStatus').textContent = baseline ? 'Baseline' : active ? 'Simulated alert' : 'Acknowledged';
-  $('monitorStatus').dataset.tone = baseline ? 'good' : active ? 'alert' : 'neutral';
+  const idleLabel = replayWithheld ? 'No decision' : 'Baseline';
+  $('monitorStatus').textContent = baseline ? idleLabel : active ? 'Simulated alert' : 'Acknowledged';
+  const idleTone = replayWithheld ? 'warn' : 'good';
+  $('monitorStatus').dataset.tone = baseline ? idleTone : active ? 'alert' : 'neutral';
   $('simulateAlert').hidden = !baseline;
   $('runBaseline').hidden = !baseline;
   $('simulateAlert').disabled = Boolean(virtualRequest);
@@ -413,7 +417,9 @@ function clearCaregiverAlert() {
   setSpinalHandoff('');
   $('virtualSignalStatus').textContent = '';
   caregiverAlert = 'baseline';
+  replayWithheld = false;
   $('alertTrigger').textContent = '';
+  $('alertSource').textContent = '';
   $('voiceStatus').textContent = '';
   renderCaregiverAlert();
 }
@@ -432,7 +438,7 @@ function cancelVirtualRequest() {
 function describeVirtualSignal(signal) {
   const scenario = signal.scenario === 'baseline' ? 'Baseline control' : 'Virtual stimulus';
   const outcome = signal.event_detected ? 'Event detected' : 'No event';
-  return `${outcome} · ${scenario} · ${signal.gain}× gain · CNN score ${signal.score.toFixed(3)} / cutoff ${signal.cutoff.toFixed(2)}`;
+  return `Demo CNN trace · ${outcome} · ${scenario} · ${signal.gain}× gain · Score ${signal.score.toFixed(3)} / cutoff ${signal.cutoff.toFixed(2)}`;
 }
 
 function renderVirtualTrace() {
@@ -471,12 +477,33 @@ async function checkSpinalHandoff(controller, scenario) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const result = await response.json();
     if (controller.signal.aborted) return;
-    const status = result.status === 'available' && Number.isFinite(result.score)
-      ? `Experimental response score ${result.score.toFixed(3)}`
-      : result.status === 'abstained' ? 'Model abstained' : 'NSTF model unavailable';
-    setSpinalHandoff(`${label} · ${status}`);
+    if (result.source !== 'synthetic') throw new Error('Unexpected replay source');
+    if (result.status === 'available' && Number.isFinite(result.score)) {
+      const score = `Experimental response score ${result.score.toFixed(3)}`;
+      if (typeof result.event_detected !== 'boolean' || !Number.isFinite(result.decision_threshold)) {
+        setSpinalHandoff(`${label} · ${score} · No alert decision supplied`);
+        return null;
+      }
+      const outcome = result.event_detected ? 'Event detected' : 'No event';
+      setSpinalHandoff(`${label} · ${score} · ${outcome} · NSTF cutoff ${result.decision_threshold.toFixed(2)}`);
+      return { detected: result.event_detected, source: 'NSTF replay' };
+    }
+    if (result.status === 'abstained') {
+      setSpinalHandoff(`${label} · Model abstained · No alert issued`);
+      return null;
+    }
+    if (result.status === 'unavailable' &&
+        [undefined, 'endpoint_unavailable', 'service_unavailable'].includes(result.reason)) {
+      setSpinalHandoff(`${label} · NSTF unavailable · Using demo CNN`);
+      return { detected: virtualSignal.event_detected, source: 'Demo CNN fallback' };
+    }
+    setSpinalHandoff(`${label} · Incompatible response · No alert issued`);
+    return null;
   } catch {
-    if (!controller.signal.aborted) setSpinalHandoff(`${label} · Replay bridge unavailable`);
+    if (!controller.signal.aborted) {
+      setSpinalHandoff(`${label} · Replay bridge error · No alert issued`);
+    }
+    return null;
   }
 }
 
@@ -509,16 +536,20 @@ async function runVirtualSignal(scenario) {
 
     virtualSignal = signal;
     $('virtualSignalStatus').textContent = describeVirtualSignal(signal);
-    if (signal.event_detected) {
+    const decision = await checkSpinalHandoff(controller, scenario);
+    if (controller.signal.aborted) return;
+    replayWithheld = !decision;
+    if (decision?.detected) {
       caregiverAlert = 'active';
+      $('alertSource').textContent = `${decision.source} detected an event in the synthetic signal.`;
       $('alertTrigger').textContent = `${selected.name} · ${selected.segment}`;
       renderCaregiverAlert();
       $('acknowledgeAlert').focus();
       playAlertSpeech();
     }
-    await checkSpinalHandoff(controller, scenario);
   } catch {
     if (!controller.signal.aborted) {
+      replayWithheld = true;
       $('virtualSignalStatus').textContent = 'The virtual signal test failed. Restart the frontend server or try again.';
     }
   } finally {

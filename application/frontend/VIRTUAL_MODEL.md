@@ -60,9 +60,10 @@ selected virtual region remains in the frontend, outside the model inputs.
 The backend reply must echo `schema_version`, `event_id`, and `source`.
 It returns `status: unavailable` or `status: abstained` for a withheld score.
 A reply with `status: available` must also include a `model_version` and a
-finite `response_score` between zero and one. The UI shows missing and
-incompatible responses as unavailable. The handoff score appears separately
-from the 64-sample demonstration CNN and does not trigger the caregiver alert.
+finite `response_score` between zero and one. The replay score appears separately from the
+64-sample demonstration CNN. A replay can drive the simulated alert if the
+matching reply also includes a boolean `event_detected` and numeric
+`decision_threshold` consistent with the score.
 
 ## Standalone NSTF service
 
@@ -70,8 +71,12 @@ The NSTF research service implements the spatial projection, three temporal
 convolution branches, temporal pooling, GRU, attention, and binary head. It
 accepts full, ordered, synthetic replay windows and applies the saved
 per-channel training mean and scale. It rejects incompatible metadata and
-invalid samples. A flat channel causes abstention. The experimental response
-score is displayed separately from the simulator alert.
+invalid samples. A flat channel causes abstention. The synthetic NSTF service
+returns a decision using a 0.50 cutoff, which controls the simulator alert when
+available. The local demo CNN drives the alert when the service or checkpoint
+is unavailable. If the NSTF service explicitly abstains, rejects the replay,
+returns an incompatible reply, or provides only a score, the run displays its
+status and issues no alert. No live multimodal observation enters this policy.
 
 From the repository root, with CPU PyTorch installed in the Python
 environment, train and start the service:

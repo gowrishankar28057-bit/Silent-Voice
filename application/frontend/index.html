@@ -106,7 +106,7 @@
         <p id="spinalHandoff" class="virtual-signal-status" role="status"></p>
         <div class="caregiver-alert" id="caregiverAlert" hidden>
           <h4>Caregiver check requested</h4>
-          <p>The trained model detected a burst in the amplified synthetic waveform.</p>
+          <p id="alertSource"></p>
           <dl>
             <div><dt>Trigger</dt><dd id="alertTrigger"></dd></div>
             <div><dt>Suggested action</dt><dd>Check in with the patient and confirm what they need.</dd></div>
@@ -163,6 +163,7 @@
     <div class="alert-summary" id="alertSummary" hidden>
       <h4>Simulated caregiver alert</h4>
       <p id="alertSummaryState"></p>
+      <p id="alertSummarySource"></p>
       <p>Suggested action · Check in with the patient and confirm what they need.</p>
     </div></div></div>
   <div class="actions"><button data-go="2">Technical workflow</button><button id="restart" class="primary">New assessment</button></div></section>

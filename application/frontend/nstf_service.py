@@ -19,6 +19,7 @@ else:
     from train_nstf import CHECKPOINT_VERSION, DEFAULT_CHECKPOINT
 
 MAX_REQUEST_BYTES = 512 * 1024
+SYNTHETIC_EVENT_CUTOFF = 0.5
 
 
 def validate_packet(packet):
@@ -89,7 +90,14 @@ class ReplayModel:
             score = float(self.model((window - self.mean) / self.scale).sigmoid().item())
         if not math.isfinite(score):
             return dict(result, status="abstained", response_score=None)
-        return dict(result, status="available", response_score=score, model_version=CHECKPOINT_VERSION)
+        return dict(
+            result,
+            status="available",
+            response_score=score,
+            model_version=CHECKPOINT_VERSION,
+            decision_threshold=SYNTHETIC_EVENT_CUTOFF,
+            event_detected=score >= SYNTHETIC_EVENT_CUTOFF,
+        )
 
 
 def make_handler(model):
