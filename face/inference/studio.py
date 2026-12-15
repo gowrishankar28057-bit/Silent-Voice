@@ -2,6 +2,7 @@
 from .personal import Personal
 from .jury import main,font,Image,ImageDraw,cv2,np,time
 from .mesh import Mesh,channels
+from .eyestate import EyeClosureState,label as eye_label
 from .stream import Stream
 
 class Studio(Personal):
@@ -13,12 +14,16 @@ class Studio(Personal):
         self.fps=0.
         self.tick=None
         self.ms=0.
+        self.eyes=EyeClosureState()
+        self.eye=None
         super().__init__()
     def flush(self):
         self.stream.reset()
         self.series=[]
         self.bars=self.points=self.quality=None
         self.result=None
+        self.eye=None
+        self.eyes.reset()
     def reset(self):
         self.flush()
         super().reset()
@@ -36,6 +41,7 @@ class Studio(Personal):
             super().step(frame,t)
             if self.box is not None:
                 self.points,self.bars=obs
+                self.eye=self.eyes.push(float(self.bars[4]),t)
                 if self.current is not None:
                     z,self.quality=self.current
                     if self.profile.ready:
@@ -69,6 +75,7 @@ class Studio(Personal):
             if self.bars is not None:
                 d.rounded_rectangle((1180,y+31,1181+237*float(np.clip(self.bars[i],0,1)),y+36),3,fill=mint)
             else:txt(1398,y,"—",16,muted)
+        txt(1180,385,"Eye state (proxy):  "+(eye_label(self.eye) if self.eye else "—"),14,muted)
         txt(1180,409,"INPUT QUALITY",15,mint,True)
         txt(1180,436,"Unavailable" if self.quality is None else ("Clear" if self.quality>.7 else "Limited sharpness"))
         txt(1180,485,"UNCERTAINTY",15,mint,True)

@@ -1,6 +1,12 @@
 """Research baseline: clip-level facial expression PSPI regression, not a pain diagnosis.
 CSV columns: subject, clip_dir, pspi, split. Each clip_dir holds ordered, cropped face frames.
 pspi is the mean annotated frame PSPI over the clip. Splits: train,val,test; subjects disjoint.
+
+Scale (dev/three-modality, Phase 1): output is PSPI on the 0-16 contract
+(face.pspi_contract.PSPI_MAX), matching the rest of the Face stack. This head
+historically emitted 0-15; `output_scale` and `scale_version` are now written into
+the checkpoint so a 0-15 legacy weight is converted with face.pspi_contract.
+rescale_legacy, never reinterpreted silently.
 """
 import argparse, csv, random
 from pathlib import Path
@@ -10,9 +16,15 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import models, transforms
 from PIL import Image
 
+try:  # versioned 0-16 PSPI contract; fallback keeps this script runnable standalone
+    from face.pspi_contract import PSPI_MAX, PSPI_SCALE_VERSION
+except Exception:
+    PSPI_MAX, PSPI_SCALE_VERSION = 16.0, "pspi-0to16-v1"
+
 class FaceModel(nn.Module):
-    def __init__(self, pretrained=True):
+    def __init__(self, pretrained=True, output_scale=PSPI_MAX):
         super().__init__()
+        self.output_scale = float(output_scale)  # 0-16 contract; pass 15 only for legacy weights
         self.encoder = models.resnet18(weights=models.ResNet18_Weights.DEFAULT if pretrained else None)
         self.encoder.fc = nn.Identity()
         self.encoder.requires_grad_(False)
@@ -24,7 +36,7 @@ class FaceModel(nn.Module):
         with torch.no_grad():
             z = self.encoder(x.reshape(b*t,c,h,w)).reshape(b,t,512)
         z,_ = self.temporal(z)
-        return 15 * torch.sigmoid(self.head(z.mean(dim=1))).squeeze(-1)
+        return self.output_scale * torch.sigmoid(self.head(z.mean(dim=1))).squeeze(-1)
 
 transform = transforms.Compose([transforms.Resize((224,224)),transforms.ToTensor(),
     transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
@@ -49,7 +61,7 @@ def read_manifest(path):
     subjects, clips = {}, set()
     for r in rows:
         s = r['split'].strip().lower(); person = r['subject'].strip()
-        if s not in splits or not person or not 0 <= float(r['pspi']) <= 15: raise ValueError(f'Invalid row: {r}')
+        if s not in splits or not person or not 0 <= float(r['pspi']) <= PSPI_MAX: raise ValueError(f'Invalid row: {r}')
         if person in subjects and subjects[person]!=s: raise ValueError(f'Subject leakage: {person}')
         subjects[person]=s
         clip = (path.parent/r['clip_dir']).resolve()
@@ -98,7 +110,7 @@ def main():
         tr,_=epoch(model,loaders['train'],device,opt); va,mae=epoch(model,loaders['val'],device)
         print(f'Epoch {i+1}: train MSE={tr:.4f}, val MSE={va:.4f}, val MAE={mae:.4f}')
         if va<best:
-            best=va; torch.save({'state_dict':model.state_dict(),'frames':args.frames,'target':'clip_mean_PSPI'},args.output)
+            best=va; torch.save({'state_dict':model.state_dict(),'frames':args.frames,'target':'clip_mean_PSPI','output_scale':model.output_scale,'scale_version':PSPI_SCALE_VERSION},args.output)
     model.load_state_dict(torch.load(args.output,map_location=device,weights_only=True)['state_dict'])
     mse,mae=epoch(model,loaders['test'],device)
     baseline=sum(float(r['pspi']) for r in splits['train'])/len(splits['train'])
